@@ -1,0 +1,11 @@
+# Human Gate 2 | Experiment 01 validation selection | See README.md
+method: rl
+lr: 0.01
+epochs: 3
+optimizer: sgd
+momentum: 0.9
+weight_decay: 0.0
+batch_size: 32
+num_workers: 0
+random_labels: random_labels.json
+mask_density: null

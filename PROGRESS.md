@@ -8,9 +8,17 @@ the official seed-0 session at revision `8e5e447`. The GPU smoke check and
 validation pilot completed. The local review verified the transfer digests,
 candidate scores, joint selection and retention guard from the saved records.
 
-Pending Human Gate 2, review the proposed settings and freeze the approved
-configurations before the multi-target study. Keep the repaired split fixed.
-The evaluation freeze and first test access remain separate, later steps.
+**Human Gate 2 closed.** The owner approved the pilot and
+[frozen training settings](configs/unlearning/README.md). The YAML files
+match the verified selection and published rows. The original grid-search
+script remains available to reproduce the pilot.
+
+Phase 2 continues with Experiment 02. Build and verify the matrix runner
+before training across the fixed targets and seeds. Phase 3 covers final
+evaluation after the separate evaluation freeze. No test data were accessed.
+
+Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/test_smoke.py tests/test_tuning_protocol.py -o addopts=''`
+(28 passed), `ruff check .` and `git diff --check` (both clean).
 
 ## P25 tuning infrastructure on `phase2`
 

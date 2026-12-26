@@ -26,7 +26,7 @@ to isolate the effect of the mask. The retention guard requires macro-F1 of at
 least 82.30%. Of 36 checkpoints,
 34 passed. See the [selection protocol](../../docs/DEVIATIONS.md)
 and [all validation measurements](validation.csv). The selected column identifies
-the pilot choices. Approval to freeze them is a separate decision.
+the pilot choices approved at [Human Gate 2](../../configs/unlearning/README.md).
 
 ## Validation trajectories
 
