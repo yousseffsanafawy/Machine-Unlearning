@@ -3,9 +3,11 @@
 Companion to `PLAN.md` (project plan v2.1). Put both files in the repository root: `PLAN.md` and `SPRINTS.md` (this file).
 **Where they differ, this file wins** (every difference is listed in section 2).
 
-## 0. Kickoff prompt (paste into the CLI)
+## 0. Current position
 
-> Read `PLAN.md` and `SPRINTS.md` fully. Read `PROGRESS.md` if it exists. Execute only the next unfinished sprint. Follow the Agent rules. Stop at every HUMAN GATE and wait for my written approval. Before writing code, tell me which sprint you are on and list its tasks.
+The working phase numbers group several tasks from this original roadmap. Phase 2 completed pilot selection and task 4.1. Phase 3, Sprint 2 completed synthetic checks for 4.2 and the reporting code. Tasks 4.3–4.5 still require a reviewed freeze and authorized official run. Human Gate 3 precedes interpretation. Sprint 5 covers delivery.
+
+Read the [handoff](docs/PROJECT_HANDOFF.md) before starting a task. The [evaluation protocol](docs/FINAL_EVALUATION_PROTOCOL.md) defines the file contract. The [architecture decisions](docs/DECISIONS.md) define the demo. The legacy Gradio package pin does not define the application stack.
 
 ## 1. Agent rules
 
@@ -28,7 +30,7 @@ The team approves this table at Gate 1. After that, changes go in `docs/DEVIATIO
 | # | Decision | Value | Differs from v2.1? |
 |---|---|---|---|
 | D1 | Model identities | Everyone with 20+ images: **62 identities, 3,023 images** | Yes. v2.1 prefers 100+, which leaves only 5 identities |
-| D2 | Forget targets | 5 identities chosen from the 50+ group (12 exist), excluding the largest (George W. Bush, 530 images): `np.random.default_rng(42).choice(sorted_names_of_the_other_11, 5, replace=False)`. Expected, in this order: P25, P21, P24, P05, P58. The first is the pilot target | Makes v2.1 exact |
+| D2 | Forget targets | 5 identities chosen from the 50+ group (12 exist), excluding the largest (530 images): `np.random.default_rng(42).choice(sorted_names_of_the_other_11, 5, replace=False)`. Expected, in this order: P25, P21, P24, P05, P58. The first is the pilot target | Makes v2.1 exact |
 | D3 | Split per identity | 60% train / 10% validation / 10% probe / 20% test | Yes (was 60/20/20). The linear probe needs its own images |
 | D4 | Retrain head | K−1 = 61 outputs (as v2.1) | No |
 | D5 | Batch size | 32; if out of memory 16, then 8. **Never 1** (BatchNorm breaks) | Yes. v2.1 §11 says 1 |
@@ -192,7 +194,7 @@ Report every target and seed, then mean ± standard deviation. No combined score
 
 ### 4.6 Run files
 
-`artifacts/runs/<method>_<targetID>_s<seed>_<confighash8>/` holds `config.yaml`, `meta.json` (git commit, split hash, source checkpoint hash, output checkpoint hash, GPU, versions, seconds, status), `val_metrics.json`, `test_metrics.json` (Sprint 4 only), `model.pt`.
+Each training seed uses `seed_N/run_manifest.json` to identify the selected attempts and checkpoint digests. Read paths from that manifest. The separate evaluation root holds `seed_N/eval_manifest.json`, `seed_N/pooled_mia.json` and `seed_N/runs/<run_id>/test_metrics.json`. Use the [runbook](docs/FINAL_EVALUATION_RUNBOOK.md) for recovery and reporting.
 
 Matrix: per seed, 1 Original + 5 targets × (Retrain + 3 methods) = 21 runs; 3 seeds = **63 runs**. Pilot tuning adds 9.
 
@@ -269,7 +271,7 @@ Sprint order matters; dates do not. Fit them to the discussion date.
 
 | Task | Output |
 |---|---|
-| 5.1 Gradio, two views (`PLAN.md` §7) | `app/app.py`; live SalUn on the saved Original plus precomputed fallback, clearly labelled |
+| 5.1 Local two-view demo | Docker Compose with FastAPI and Next.js. Separate live inference, live SalUn and precomputed fallback. |
 | 5.2 Report (`PLAN.md` §17) and `LIMITATIONS.md` | `docs/REPORT.md` |
 | 5.3 Slides: problem, dataset, architecture, methods, results, "did it really forget?", demo, conclusions | 8–10 slides |
 | 5.4 Reproducibility check | fresh clone, setup, tests, app launch, tables rebuilt |

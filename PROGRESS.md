@@ -1,5 +1,13 @@
 # PROGRESS — FORGET ME
 
+## Current milestone · Phase 3, Sprint 2
+
+**Stage B passed.** The corrected evaluator at `fd5da9f` passed [57 CPU tests](README.md#local-verification) in 115.11 seconds on the independent rerun. The suites cover 9 metric, 43 runner and 5 report tests. The report checks reject inconsistent retained Macro-F1 and impossible predictions of a removed Retrain class. The separate synthetic review verified 24 artifact digests, seven plots, 75 confusion-derived scores and 15 Retrain target columns. These checks used no real test images.
+
+**Stage C pending.** Review and tag a clean evaluator revision, then authorize the [Colab procedure](docs/FINAL_EVALUATION_RUNBOOK.md). Stage D covers reconciliation and Human Gate 3. The [demo decision](docs/DECISIONS.md) is accepted. Implementation and delivery remain open.
+
+See the [handoff](docs/PROJECT_HANDOFF.md) for the current interpretation. Earlier entries below record conditions at each milestone.
+
 ## Experiment 02 — Multi-target, multi-seed validation matrix
 
 The [reviewed validation snapshot](results/02_multi_seed_validation/README.md)
@@ -24,9 +32,7 @@ candidate scores, joint selection and retention guard from the saved records.
 match the verified selection and published rows. The original grid-search
 script remains available to reproduce the pilot.
 
-Phase 2 continues with Experiment 02. Build and verify the matrix runner
-before training across the fixed targets and seeds. Phase 3 covers final
-evaluation after the separate evaluation freeze. No test data were accessed.
+Experiment 02 subsequently completed with these settings. See the matrix entry above.
 
 Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/test_smoke.py tests/test_tuning_protocol.py -o addopts=''`
 (28 passed), `ruff check .` and `git diff --check` (both clean).
@@ -105,7 +111,7 @@ Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/te
   in pair order. Totals stay 1,823 / 299 / 299 / 602 per identity; new split SHA-256
   `2659185d412d8868c239ea98246c35c8ecdcd72d9158b220ceac44d7becd3955`; 15 tests pass.
 
-## Next
+## Historical next steps at the baseline milestone
 
 - Sprint 2 is implemented and committed on `sprint-2` (2.1–2.5): dataset/model, trainers,
   metrics/τ, CLIs and `notebooks/pilot_colab.ipynb`. The full 15-epoch pilot was not run
@@ -113,7 +119,7 @@ Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/te
 - After the user runs the notebook, report the two run folders' `val_metrics.json`, then
   evaluation on the frozen split (SPRINTS 2.4/3). No code change is needed to start.
 
-## Open problems / decisions
+## Historical open problems / decisions
 
 - `data/splits/splits.json`, manifests and duplicate reports are git-ignored because their
   paths contain names; only `*.sha256` sidecars and name-free `targets.json` are committed.

@@ -1,5 +1,7 @@
 # Sprint 0 — Scaffold (explain sheet)
 
+> Historical setup notes. For the current checkout, use [local verification](../../README.md#local-verification).
+
 **What was built.** A runnable repository skeleton: `PLAN.md`/`SPRINTS.md`/`PROGRESS.md`,
 `README.md`, `.gitignore`, pinned `requirements.txt`/`pyproject.toml`, config templates,
 and the `utils/` helpers (config loading, SHA-256/canonical JSON hashing, seeding with the

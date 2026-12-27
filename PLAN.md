@@ -3,9 +3,7 @@
 **Project:** FORGET ME: Identity-Level Machine Unlearning for Face Recognition  
 **Version:** 2.1 — revised team baseline  
 **Date:** 23 December 2026  
-**Status:** Approved starting scope; implementation begins with repository setup and dataset audit only. Model training is blocked until the dataset and experiment protocol are frozen.
-
----
+**Current status** — Phase 3, Sprint 2. Training and synthetic verification are complete. Official test access is pending. See the [handoff](docs/PROJECT_HANDOFF.md) and [sprint specification](SPRINTS.md). The numbered phases in §10 describe the original roadmap. The handoff uses the team's working phase numbers.
 
 ## 0. Executive summary
 
@@ -40,7 +38,7 @@ We evaluate forgetting, retained-identity performance, similarity to the retrain
 - Run a linear-probe representation audit if independent probe samples are feasible.
 - Run a confidence-based MIA audit only if the data supports a defensible member/non-member protocol; otherwise report it as infeasible or exploratory, not as a core success claim.
 - Measure training and unlearning wall-clock time consistently.
-- Build a small local Gradio demo with two main views: **Experiment/Demo** and **Results/Comparison**.
+- Build a local Docker Compose demo with two main views: **Experiment/Demo** and **Results/Comparison**.
 - Provide tests, reproducibility instructions, limitations, and a final report.
 
 ### 1.2 Explicitly out of core scope
@@ -100,11 +98,7 @@ Do not invent or assume how many identities survive a threshold. The audit resul
 
 ### 2.3 Eligibility decision
 
-Preferred target pool: identities with **100 or more usable images**, if enough identities remain. A 50+ threshold may be considered if 100+ leaves too few identities, but the trade-off must be explicit and approved. A 20+ threshold is not automatically acceptable merely because it makes the dataset larger.
-
-For an identity with exactly 50 usable images, a 60/20/20 split yields 30 train, 10 validation, and 10 test images. This arithmetic is illustrative; actual counts and deterministic rounding must be reported by the audit.
-
-Aim for at least five eligible forget identities; ten or more is preferable. If the approved LFW subset cannot support the required independent splits and number of targets, do not silently lower thresholds or weaken the protocol. Ask the supervisor whether to approve a different dataset or clearly label the study as a limited exploratory experiment.
+The approved cohort includes all 62 identities with at least 20 images. The 50-image threshold applies to target selection. Excluding the largest identity left 11 candidates. Seed 42 selected P25, P21, P24, P05 and P58. See the [audit](docs/DATA_AUDIT.md).
 
 ### 2.4 Manifest and privacy
 
@@ -116,7 +110,7 @@ The manifest should contain stable dataset-relative image identifiers, pseudonym
 
 ### 3.1 Main split
 
-After the audit and supervisor approval, use a deterministic, stratified **60% train / 20% validation / 20% test** image-level split within each selected identity, subject to minimum-count feasibility and deterministic rounding.
+Use the approved deterministic, stratified **60% train / 10% validation / 10% probe / 20% test** image-level split within each selected identity, subject to minimum-count feasibility and deterministic rounding.
 
 - **Train:** Original model training and unlearning method inputs.
 - **Validation:** hyperparameter selection, early stopping (if used), rejection-threshold selection, and any model/method selection.
@@ -139,9 +133,7 @@ Original trains on `D_forget_train ∪ D_retain_train`. Retrained trains only on
 
 ### 3.3 Separate probe partitions
 
-A linear probe must not be fitted on the final test set. If the dataset has enough images, reserve a disjoint probe support/validation/test protocol from images that are not used to fit or tune the unlearning method. The exact reservation must be decided before training and documented. The same probe samples, probe architecture, and fitting budget must be used for Original, Unlearned, and Retrained representations.
-
-If there are not enough independent images to create a defensible probe protocol, omit the probe or mark it exploratory. Do not silently reuse test images for probe fitting.
+Fit the fixed binary probe on the 299 reserved probe images. Evaluate it once on held-out test features. Use the same samples and budget across models. The [final protocol](docs/FINAL_EVALUATION_PROTOCOL.md) specifies preprocessing and fitting.
 
 ### 3.4 Seeds and targets
 
@@ -289,8 +281,8 @@ Purpose: test whether identity information remains recoverable from frozen repre
 - Extract embeddings from the same named layer for Original, Unlearned, and Retrained.
 - Freeze all backbone parameters.
 - Fit the same simple linear classifier using the reserved probe-support partition.
-- Select probe hyperparameters using the probe-validation partition only.
-- Evaluate once on the disjoint probe-test partition.
+- Fix probe hyperparameters in advance.
+- Evaluate once on the disjoint test partition using frozen features.
 - Use identical support/query samples and fitting budgets across models.
 - Report per-class and macro results, sample counts, and uncertainty where feasible.
 
@@ -331,7 +323,7 @@ Provide separate tables/plots for forgetting, retention, reference similarity, p
 
 ## 7. Minimal application
 
-Build a small local Gradio application only after the experiment pipeline works.
+Use Next.js and FastAPI under Docker Compose. Follow the [accepted design](docs/DECISIONS.md) and isolate the demo from the frozen evaluator.
 
 ### View A — Experiment / Demo
 
@@ -355,94 +347,7 @@ No metric may be hard-coded. Missing results must display `Not run` or `Unavaila
 
 ## 8. Repository structure
 
-The team may adapt this structure once during initial scaffolding, but should avoid premature abstraction.
-
-```text
-forget-me/
-├── README.md
-├── PLAN.md
-├── pyproject.toml                 # or requirements + lockfile
-├── configs/
-│   ├── data/lfw.yaml
-│   ├── model/resnet18.yaml
-│   ├── experiments/baseline.yaml
-│   ├── unlearning/
-│   │   ├── finetune.yaml
-│   │   ├── random_label.yaml
-│   │   └── salun.yaml
-│   └── evaluation/metrics.yaml
-├── data/
-│   ├── raw/                        # ignored; local only
-│   ├── manifests/                  # permitted metadata only
-│   └── splits/                     # permitted split metadata only
-├── src/forget_me/
-│   ├── data/
-│   │   ├── dataset.py
-│   │   ├── manifests.py
-│   │   └── split.py
-│   ├── models/
-│   │   ├── resnet.py
-│   │   └── checkpoints.py
-│   ├── training/
-│   │   ├── train.py
-│   │   └── retrain.py
-│   ├── unlearning/
-│   │   ├── base.py
-│   │   ├── finetune.py
-│   │   ├── random_label.py
-│   │   └── salun.py
-│   ├── evaluation/
-│   │   ├── classification.py
-│   │   ├── reference_similarity.py
-│   │   ├── linear_probe.py
-│   │   ├── membership_inference.py
-│   │   └── efficiency.py
-│   └── utils/
-│       ├── config.py
-│       ├── reproducibility.py
-│       └── hashing.py
-├── scripts/
-│   ├── audit_lfw.py
-│   ├── prepare_data.py
-│   ├── audit_splits.py
-│   ├── train_original.py
-│   ├── train_retrained.py
-│   ├── run_unlearning.py
-│   ├── evaluate_runs.py
-│   └── build_report.py
-├── app/
-│   └── app.py
-├── tests/
-│   ├── test_data_manifest.py
-│   ├── test_split_isolation.py
-│   ├── test_model_interface.py
-│   ├── test_unlearning_interface.py
-│   ├── test_metrics.py
-│   └── test_artifact_integrity.py
-├── artifacts/                      # ignored
-│   ├── checkpoints/
-│   ├── runs/
-│   ├── plots/
-│   └── reports/
-└── docs/
-    ├── DATA_AUDIT.md
-    ├── DATA_PROTOCOL.md
-    ├── EXPERIMENT_PROTOCOL.md
-    ├── METRICS.md
-    ├── DECISIONS.md
-    ├── DEVIATIONS.md
-    └── LIMITATIONS.md
-```
-
-### 8.1 Artifact rules
-
-Each run must save its config, run metadata, metrics, logs, checkpoint reference/hash, source-code commit, dataset/split hashes, and completion status. Never overwrite a completed run; create a new run ID when code or configuration changes.
-
-### 8.2 Git rules
-
-Track source code, tests, configs, documentation, and permitted small metadata. Ignore virtual environments, raw/downloaded datasets, caches, checkpoints, weights, generated temporary files, and logs containing local paths. Do not commit raw images or embeddings. Use branches and reviewed merges; do not push directly to protected `main` without team approval.
-
----
+See the [code map](README.md#code-map), [experiment handoff](docs/PROJECT_HANDOFF.md) and [artifact contract](docs/FINAL_EVALUATION_PROTOCOL.md). Keep private inputs and generated per-image evidence outside Git.
 
 ## 9. Team workflow and ownership
 
@@ -452,7 +357,7 @@ Assign owners according to actual team size; roles are responsibilities, not a r
 - **Model owner:** ResNet-18, Original, Retrained, class mapping.
 - **Unlearning owner(s):** Fine-tuning, RL, SalUn and method verification.
 - **Evaluation owner:** metrics, reference comparison, probe, MIA feasibility.
-- **Integration/demo owner:** run artifacts, Gradio, report, reproducibility.
+- **Integration/demo owner:** run artifacts, Docker Compose, report, reproducibility.
 - **Project lead:** scope decisions, review, final protocol freeze.
 
 Every task has one directly responsible owner and at least one reviewer. Each contribution must include changed files, commands run, test results, artifacts produced, known limitations, and confirmation that no out-of-scope data/files were changed. Team members must understand and be able to explain the methods they present; AI-generated code is not a substitute for understanding.
@@ -488,7 +393,7 @@ Every task has one directly responsible owner and at least one reviewer. Each co
 
 ### Phase 2 — Freeze data and experiment protocol
 
-- Generate the final manifest and deterministic 60/20/20 split.
+- Generate the final manifest and deterministic 60/10/10/20 split.
 - Generate stable pseudonymous identity IDs and class mappings.
 - Run split-isolation and duplicate tests.
 - Define separate probe partitions if feasible.
@@ -529,7 +434,7 @@ Every task has one directly responsible owner and at least one reviewer. Each co
 **Deliverables:** metrics tables, plots, `METRICS.md`, final evaluation report.  
 **Gate 5:** every metric traces to a run and split; no test leakage; comparisons are correctly mapped; limitations are explicit.
 
-### Phase 6 — Minimal Gradio demo and delivery
+### Phase 6 — Minimal Docker Compose demo and delivery
 
 - Build the two-view interface from verified saved artifacts.
 - Clearly label live versus precomputed runs.
@@ -544,7 +449,7 @@ Every task has one directly responsible owner and at least one reviewer. Each co
 ## 11. Compute and reproducibility rules
 
 - Start with a small pilot before any full experiment matrix.
-- Use batch size 1 initially if GPU memory is limited; tune only on validation data and document changes.
+- Use the frozen batch size of 32. Document resource failures before changing any setting.
 - Use `num_workers=0` if the local environment is unstable with multiprocessing.
 - Do not run multiple GPU-heavy jobs concurrently on a small GPU.
 - Keep hardware, timing boundaries, and comparable configurations consistent.
@@ -657,7 +562,7 @@ The project lead, data owner, and supervisor (where required) must approve and r
 - Exact LFW source/version and usage/attribution review.
 - Eligibility threshold and minimum per-split counts.
 - Exact selected identity IDs and deterministic selection rule.
-- 60/20/20 split seed and rounding policy.
+- 60/10/10/20 split seed and rounding policy.
 - Duplicate/near-duplicate handling policy.
 - Probe partition feasibility and exact protocol, or explicit omission.
 - MIA threat model and sample protocol, or explicit exploratory/omitted status.

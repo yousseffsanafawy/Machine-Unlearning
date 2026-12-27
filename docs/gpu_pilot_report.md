@@ -1,5 +1,7 @@
 # GPU Pilot Report — Sprint 2 (Original ×2, Retrain ×1)
 
+> Historical baseline evidence. Experiment 02 trained fresh baselines for comparable timing. See the [campaign summary](../results/02_multi_seed_validation/README.md).
+
 Date: 2026-12-25
 Pilot commit: `8d2ed9856cda5cec82f1e828f698abeb41209a5f` (`sprint-2`)
 Runtime: CUDA, PyTorch 2.14.1+cu130, numpy 2.5.5, seed 0, 15 epochs, target P25

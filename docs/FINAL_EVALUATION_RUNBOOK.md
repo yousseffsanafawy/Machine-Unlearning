@@ -1,5 +1,7 @@
 # Phase 3 Final Evaluation Execution Runbook
 
+**Stage B passed. Stage C awaits freeze and authorization.** See [evidence](../PROGRESS.md) and the [metric definitions](FINAL_EVALUATION_PROTOCOL.md). The default is one L4. Stage training inputs once in runtime storage and use Drive for durable recovery. Record the approved evaluator revision and preserve the existing training revision.
+
 This runbook governs the future authorized execution of **Phase 3 Final Evaluation**
 on the 63 checkpoints produced in Phase 2 (`exp02_e99e993_20261227_01`).
 No test or probe partition access is permitted until all pre-freeze gates below pass.
@@ -55,7 +57,7 @@ All controls live in **Cell 0** before Drive mount or staging:
   Verify `seed_0/eval_manifest.json`, `seed_0/pooled_mia.json`, and all 21
   `seed_0/runs/<run_id>/test_metrics.json` files on Drive before scaling out.
 - **Scaling to available L4 GPUs:**
-  - **1 GPU:** `SEEDS_TO_RUN = [0, 1, 2]` sequentially in one runtime.
+  - **1 GPU:** After verifying seed 0, use `SEEDS_TO_RUN = [1, 2]` sequentially in the same runtime with the same campaign identifier and fresh local output paths.
   - **2 GPUs:** Runtime A `[0]` then `[2]`; Runtime B `[1]` after Seed 0 is verified.
   - **3 GPUs:** Runtime A `[0]`, Runtime B `[1]`, Runtime C `[2]` (after Seed 0 is verified).
 - **Isolation rules:**
@@ -106,4 +108,4 @@ python scripts/build_report.py \
   `<REPORT_ROOT>/complete/` and exit `0`.
 - Incomplete or inconsistent campaigns exclude invalid seeds, write strictly under
   `<REPORT_ROOT>/partial_diagnostics/` (never creating `complete/`), and exit `2`.
-- **Disconnect all GPU runtimes immediately** once Drive persistence is verified.
+- **Disconnect only the dedicated evaluation runtimes** once Drive persistence is verified.

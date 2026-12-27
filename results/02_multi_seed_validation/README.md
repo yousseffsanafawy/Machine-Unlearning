@@ -1,5 +1,7 @@
 # Experiment 02 · Multi-target, multi-seed unlearning matrix
 
+> Validation only. The five deletion requests share an Original within each seed and have overlapping retained cohorts. Treat them as paired comparisons. The [official evaluation](../../docs/FINAL_EVALUATION_RUNBOOK.md) is pending.
+
 **Validation only · 5 targets (`P25`, `P21`, `P24`, `P05`, `P58`) · 3 seeds (`0`, `1`, `2`) · 63 unique jobs · 75 validation rows**
 
 How closely do the frozen unlearning updates reproduce Retrain across five independent

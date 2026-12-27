@@ -1,5 +1,7 @@
 # Experiment 01 · P25 unlearning pilot
 
+> These validation results informed [Gate 2](../../configs/unlearning/README.md). The [multi-seed campaign](../02_multi_seed_validation/README.md) applied the selected settings to all five targets.
+
 **Validation only · Seed 0 · 9 trials · 36 checkpoints**
 
 How much does each update change recognition of P25 while preserving performance

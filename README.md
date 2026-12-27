@@ -3,10 +3,8 @@
 Research project: how close can a practical unlearning method get to a model retrained
 without one selected identity, while keeping retained-identity performance and costing less time?
 
-**Read in this order**
-1. `PLAN.md` — project plan v2.1 (scope, LFW audit, frozen protocol, phases, gates).
-2. `SPRINTS.md` — sprint plan for the coding agent. **Where the two differ, this file wins.**
-3. `PROGRESS.md` — running status: what is done, what is next, open problems.
+Start with the [team handoff](docs/PROJECT_HANDOFF.md) for results, assumptions and next steps.
+[Progress](PROGRESS.md) records the evidence. The [research plan](PLAN.md) defines the question and the [sprint specification](SPRINTS.md) resolves protocol choices.
 
 > **Claim boundary (PLAN §0).** Results are evidence under a specific dataset, model, threat
 > model and evaluation protocol. No experiment here proves that every trace of a person's
@@ -14,48 +12,35 @@ without one selected identity, while keeping retained-identity performance and c
 
 ## Status
 
-[Experiment 01 — P25 validation pilot, seed 0](results/01_p25_seed0_validation/README.md)
-includes the selected checkpoints, the full validation grid and seven plots.
-[Human Gate 2 is approved](configs/unlearning/README.md).
-[Experiment 02 — multi-target, multi-seed validation matrix](results/02_multi_seed_validation/README.md)
-summarizes all 63 unique jobs (5 targets × 3 seeds) and 75 validation rows with four plots.
-Phase 3 is reserved for final evaluation after the separate evaluation freeze.
+**Phase 3, Sprint 2.** All 63 training jobs and 57 synthetic evaluator tests passed. Official held-out evaluation is pending review, freeze and authorization. No test-set scores are published here.
 
-## Repository layout
+| Question | Where to look |
+|---|---|
+| Which images can each step use? | [Split protocol](docs/DATA_PROTOCOL.md) |
+| How were the settings chosen? | [P25 validation pilot](results/01_p25_seed0_validation/README.md) and [frozen settings](configs/unlearning/README.md) |
+| What happened across three seeds? | [Experiment 02 validation](results/02_multi_seed_validation/README.md) |
+| How will we measure forgetting? | [Evaluation protocol](docs/FINAL_EVALUATION_PROTOCOL.md) and [Colab runbook](docs/FINAL_EVALUATION_RUNBOOK.md) |
+| How will we present it? | [Local Docker Compose, FastAPI and Next.js design](docs/DECISIONS.md). Implementation pending. |
 
-```text
-forget-me/
-├── PLAN.md, SPRINTS.md, PROGRESS.md
-├── README.md, pyproject.toml, requirements.txt, .gitignore
-├── configs/                  # training settings and evaluation plan
-│   ├── data/lfw.yaml
-│   ├── model/resnet18.yaml
-│   ├── unlearning/           # Gate 2 selections for Experiment 02
-│   └── evaluation/metrics.yaml
-├── data/
-│   ├── raw/                  # local only, git-ignored (LFW funneled images)
-│   ├── manifests/            # permitted metadata only (pseudonymous IDs)
-│   └── splits/               # permitted split metadata only
-├── src/forget_me/
-│   ├── data/                 # Sprint 1+
-│   ├── models/               # Sprint 2+
-│   ├── training/             # Sprint 2+
-│   ├── unlearning/           # Sprint 3+
-│   ├── evaluation/           # Sprint 2/3+
-│   └── utils/                # config, reproducibility, hashing
-├── scripts/                  # Sprint 1+
-├── app/                      # Sprint 5
-├── tests/
-├── results/                  # reviewed aggregate tables and charts by experiment
-├── artifacts/                # git-ignored: checkpoints, runs, plots, reports
-└── docs/                     # DATA_AUDIT, DATA_PROTOCOL, EXPERIMENT_PROTOCOL,
-                             # METRICS, DECISIONS, DEVIATIONS, LIMITATIONS, explain/
+## Code map
+
+- [ResNet-18](src/forget_me/models/resnet.py) and [training](src/forget_me/training/train.py) implement the model and baselines.
+- [Unlearning methods](src/forget_me/unlearning/methods.py), [pilot](scripts/tune_p25_s0.py) and [matrix](scripts/run_matrix.py) implement the experiments.
+- [Evaluation runner](scripts/evaluate_runs.py), [metrics](src/forget_me/evaluation/final_metrics.py) and [reports](src/forget_me/final_reports.py) handle the final analysis.
+
+## Local verification
+
+From an installed checkout, run the three synthetic CPU suites without images, weights or Drive access.
+
+```bash
+python -m pytest -q tests/test_final_eval_metrics.py tests/test_final_eval_runner.py tests/test_final_reports.py -o addopts=""
 ```
+
+The ZIP supports source review and synthetic verification. Official evaluation requires Git history, the approved tag and private inputs.
 
 ## Setup
 
-Python 3.12 or 3.13 (the pinned set was resolved on 3.13 / Linux). If the GPU host already
-has a working PyTorch, keep it and record its version instead of reinstalling (SPRINTS 3.2).
+Python 3.12 or 3.13 (the pinned set was resolved on 3.13 / Linux). The instructions below cover local development. For L4, follow the runbook and [Colab profile](requirements-colab-l4.txt).
 
 ```bash
 git clone <repo> Forget-Me
