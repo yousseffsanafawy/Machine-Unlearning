@@ -85,7 +85,7 @@ def _prepare_run_dir(run_dir: Path) -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
 
 
-def execute_run(cfg: RunConfig) -> Path:
+def execute_run(cfg: RunConfig, *, measure_compute: bool = False) -> Path:
     determinism = configure_determinism(cfg.seed, mode=cfg.deterministic_mode)
     prov = git_provenance()
     if cfg.require_clean:
@@ -146,6 +146,9 @@ def execute_run(cfg: RunConfig) -> Path:
     (run_dir / "config.yaml").write_text(config_text, encoding="utf-8", newline="\n")
 
     best_f1, best_state, history = -1.0, None, []
+    compute_seconds = 0.0
+    if measure_compute and device != "cuda":
+        raise RuntimeError("Matrix baseline timing requires CUDA")
     started = time.time()
     for epoch in range(1, cfg.epochs + 1):
         model.train()
@@ -153,10 +156,16 @@ def execute_run(cfg: RunConfig) -> Path:
             images, labels = images.to(device), labels.to(device)
             if remap is not None:
                 labels = remap[labels]
+            if measure_compute:
+                torch.cuda.synchronize()
+                step_started = time.perf_counter()
             optimizer.zero_grad()
             loss = criterion(model(images), labels)
             loss.backward()
             optimizer.step()
+            if measure_compute:
+                torch.cuda.synchronize()
+                compute_seconds += time.perf_counter() - step_started
         scheduler.step()
         metrics = _metrics(model, val_loader, device, remap)
         history.append({"epoch": epoch, **metrics})
@@ -209,6 +218,8 @@ def execute_run(cfg: RunConfig) -> Path:
             "numpy": np.__version__,
         },
     }
+    if measure_compute:
+        meta["compute_seconds"] = compute_seconds
     (run_dir / "meta.json").write_text(
         json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
