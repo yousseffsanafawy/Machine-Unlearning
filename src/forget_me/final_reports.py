@@ -769,8 +769,11 @@ def _validate_confusion_matrix(
     cm: Any,
     class_ids: Any,
     target: str,
+    method: str,
     n_retain: int,
     accuracy: float | None,
+    macro_f1: float | None,
+    reasons: dict[str, str],
     label: str,
 ) -> list[str]:
     issues: list[str] = []
@@ -781,6 +784,8 @@ def _validate_confusion_matrix(
     target_idx = EXPECTED_CLASS_IDS.index(target)
     total = 0
     diag = 0
+    row_sums = [0] * 62
+    col_sums = [0] * 62
     for r_idx, row in enumerate(cm):
         if not isinstance(row, list) or len(row) != 62:
             return [f"{label}: confusion_matrix row {r_idx} width != 62."]
@@ -788,18 +793,53 @@ def _validate_confusion_matrix(
             if not _is_nonneg_int(cell):
                 return [f"{label}: confusion_matrix[{r_idx}][{c_idx}] must be a non-negative int."]
             total += cell
+            row_sums[r_idx] += cell
+            col_sums[c_idx] += cell
             if r_idx == c_idx:
                 diag += cell
-        if r_idx == target_idx and sum(row) != 0:
+        if r_idx == target_idx and row_sums[r_idx] != 0:
             issues.append(
-                f"{label}: confusion_matrix target row {target} must sum to 0, got {sum(row)}."
+                f"{label}: confusion_matrix target row {target} must sum to 0, "
+                f"got {row_sums[r_idx]}."
             )
+    if method == "retrain" and col_sums[target_idx] != 0:
+        issues.append(
+            f"{label}: Retrain confusion_matrix target column {target} must sum to 0 "
+            f"(no target output), got {col_sums[target_idx]}."
+        )
     if total != n_retain:
         issues.append(f"{label}: confusion_matrix total {total} != n_retain {n_retain}.")
-    if accuracy is not None and total > 0 and not math.isclose(diag / total, accuracy, abs_tol=1e-6):
+    if (
+        accuracy is not None
+        and total > 0
+        and not math.isclose(diag / total, accuracy, abs_tol=1e-6)
+    ):
         issues.append(
             f"{label}: confusion_matrix trace/total {diag / total:.6f} != accuracy {accuracy:.6f}."
         )
+    # Reconcile retained Macro-F1 over the 61 retained labels using 2*diag/(row_sum + col_sum),
+    # respecting the evaluator's missing-retained-class convention.
+    retained_indices = [i for i in range(62) if i != target_idx]
+    if total > 0 and all(row_sums[i] > 0 for i in retained_indices):
+        f1_vals = [
+            (2.0 * cm[i][i] / (row_sums[i] + col_sums[i]))
+            if (row_sums[i] + col_sums[i]) > 0
+            else 0.0
+            for i in retained_indices
+        ]
+        exp_macro_f1 = statistics.fmean(f1_vals)
+        if macro_f1 is None or not math.isclose(macro_f1, exp_macro_f1, abs_tol=1e-6):
+            issues.append(
+                f"{label}: macro_f1 ({macro_f1}) != confusion-matrix retained Macro-F1 "
+                f"({exp_macro_f1:.6f})."
+            )
+    else:
+        if macro_f1 is not None:
+            issues.append(
+                f"{label}: macro_f1 must be null when at least one retained class has 0 support."
+            )
+        elif "macro_f1" not in reasons:
+            issues.append(f"{label}: null macro_f1 missing macro_f1 reason.")
     return issues
 
 
@@ -897,7 +937,9 @@ def _extract_diagnostics(
         if scalars["threshold"] is not None:
             for ok in ("recognized", "unknown", "other", "retain_rejected"):
                 if not _is_nonneg_int(outcomes[ok]):
-                    issues.append(f"{label}: diagnostics.outcomes[{ok!r}] must be non-negative int.")
+                    issues.append(
+                        f"{label}: diagnostics.outcomes[{ok!r}] must be non-negative int."
+                    )
             if all(_is_nonneg_int(outcomes[ok]) for ok in ("recognized", "unknown", "other")):
                 o_sum = outcomes["recognized"] + outcomes["unknown"] + outcomes["other"]
                 if o_sum != n_forget:
@@ -921,7 +963,10 @@ def _extract_diagnostics(
                         f"{label}: Retrain outcomes.recognized must be 0, "
                         f"got {outcomes['recognized']}."
                     )
-            if _is_nonneg_int(outcomes["retain_rejected"]) and scalars["retain_reject_rate"] is not None:
+            if (
+                _is_nonneg_int(outcomes["retain_rejected"])
+                and scalars["retain_reject_rate"] is not None
+            ):
                 if not math.isclose(
                     scalars["retain_reject_rate"],
                     outcomes["retain_rejected"] / n_retain,
@@ -1022,13 +1067,20 @@ def _extract_diagnostics(
                 issues.append(f"{label}: target_scores.bin_edges must be 11 edges from 0.0 to 1.0.")
             else:
                 ts_edges = [float(e) for e in edges]
-            if not isinstance(hist, list) or len(hist) != 10 or not all(_is_nonneg_int(v) for v in hist):
-                issues.append(f"{label}: target_scores.histogram must contain 10 non-negative ints.")
+            if (
+                not isinstance(hist, list)
+                or len(hist) != 10
+                or not all(_is_nonneg_int(v) for v in hist)
+            ):
+                issues.append(
+                    f"{label}: target_scores.histogram must contain 10 non-negative ints."
+                )
             else:
                 ts_hist = [int(v) for v in hist]
                 if sum(ts_hist) != n_forget:
                     issues.append(
-                        f"{label}: target_scores.histogram sum {sum(ts_hist)} != n_forget {n_forget}."
+                        f"{label}: target_scores.histogram sum {sum(ts_hist)} "
+                        f"!= n_forget {n_forget}."
                     )
 
     # 4. Probe diagnostics validation & confusion reconciliation.
@@ -1076,7 +1128,8 @@ def _extract_diagnostics(
             issues.append(f"{label}: diagnostics.mia.tie_rule != 'highest_threshold'.")
         if mia.get("cohort") != "target_train_vs_target_test":
             issues.append(f"{label}: diagnostics.mia.cohort != 'target_train_vs_target_test'.")
-        if not isinstance(mia.get("retained_diagnostic"), str) or not mia["retained_diagnostic"].strip():
+        ret_diag = mia.get("retained_diagnostic")
+        if not isinstance(ret_diag, str) or not ret_diag.strip():
             issues.append(f"{label}: diagnostics.mia.retained_diagnostic missing.")
         if "threshold" not in mia:
             issues.append(f"{label}: diagnostics.mia missing threshold key.")
@@ -1160,7 +1213,9 @@ def _extract_diagnostics(
     }
 
 
-def _validate_run_id_alignment(seed: int, method: str, targets: list[str], run_id: str) -> str | None:
+def _validate_run_id_alignment(
+    seed: int, method: str, targets: list[str], run_id: str
+) -> str | None:
     if method == "original":
         pattern = re.compile(rf"^original_s{seed}{_ATTEMPT_SUFFIX_RE}$")
         if not pattern.match(run_id):
@@ -1173,7 +1228,9 @@ def _validate_run_id_alignment(seed: int, method: str, targets: list[str], run_i
     else:
         if len(targets) != 1 or targets[0] not in FINAL_TARGETS:
             return f"Non-original run {run_id!r} must have exactly 1 valid target row."
-        pattern = re.compile(rf"^{re.escape(method)}_{re.escape(targets[0])}_s{seed}{_ATTEMPT_SUFFIX_RE}$")
+        pattern = re.compile(
+            rf"^{re.escape(method)}_{re.escape(targets[0])}_s{seed}{_ATTEMPT_SUFFIX_RE}$"
+        )
         if not pattern.match(run_id):
             return (
                 f"Run {run_id!r} does not match canonical pattern "
@@ -1457,11 +1514,18 @@ def load_and_audit_eval_seed(
 
                 n_retain = raw_row["n_retain"]
                 n_forget = raw_row["n_forget"]
-                if not _is_nonneg_int(n_retain) or n_retain <= 0 or not _is_nonneg_int(n_forget) or n_forget <= 0:
+                if (
+                    not _is_nonneg_int(n_retain)
+                    or n_retain <= 0
+                    or not _is_nonneg_int(n_forget)
+                    or n_forget <= 0
+                ):
                     issues.append(f"{row_label}: invalid n_retain/n_forget.")
                     continue
 
-                reasons = _validate_reasons_map(raw_row.get("unavailable_reasons"), row_label, issues)
+                reasons = _validate_reasons_map(
+                    raw_row.get("unavailable_reasons"), row_label, issues
+                )
 
                 # Strict field-specific null reason and range validation.
                 scalars: dict[str, float | None] = {}
@@ -1544,8 +1608,11 @@ def load_and_audit_eval_seed(
                     cm_obj,
                     raw_row.get("class_ids"),
                     target,
+                    method,
                     n_retain,
                     scalars["accuracy"],
+                    scalars["macro_f1"],
+                    reasons,
                     row_label,
                 )
                 issues.extend(cm_issues)
@@ -2345,7 +2412,7 @@ def _export_target_score_histograms(rows: list[dict[str, Any]], out_dir: Path) -
 
 
 def _export_forget_top1_confusion(rows: list[dict[str, Any]], out_dir: Path) -> Path:
-    """Export forget-image raw top-1 counts by predicted retained public ID (distinct from accepted)."""
+    """Export forget-image raw top-1 counts by predicted retained ID (distinct from accepted)."""
     out_rows: list[dict[str, Any]] = []
     for row in rows:
         f_counts = row.get("forget_top1_counts") or {}
@@ -2546,11 +2613,21 @@ def _sample_label(rows: list[dict[str, Any]]) -> str:
     return f"Holdout Test Partition Only (n_retain={r_s}, n_forget={f_s})"
 
 
+def _is_synthetic_report(audit: dict[str, Any], synthetic_banner: bool | None) -> bool:
+    if synthetic_banner is not None:
+        return bool(synthetic_banner)
+    eval_cid = str(audit.get("eval_campaign_id") or "").lower()
+    eval_sha = str(audit.get("eval_commit") or "").lower()
+    return ("synth" in eval_cid) or (len(eval_sha) == 40 and len(set(eval_sha)) == 1)
+
+
 def _render_final_graphs(
     audit: dict[str, Any],
     across: list[dict[str, Any]],
     pooled_summary: list[dict[str, Any]],
     graphs_dir: Path,
+    *,
+    synthetic_banner: bool | None = None,
 ) -> list[str]:
     import matplotlib
 
@@ -2561,6 +2638,9 @@ def _render_final_graphs(
     rows = audit["rows"]
     if not rows:
         return []
+
+    is_synthetic = _is_synthetic_report(audit, synthetic_banner)
+    synth_prefix = "[SYNTHETIC — NOT OFFICIAL] " if is_synthetic else ""
 
     n_done = len(audit["complete_seeds"])
     n_exp = len(audit["expected_seeds"])
@@ -2608,13 +2688,20 @@ def _render_final_graphs(
 
     # 1. Forgetting outcomes on forget test set (F)
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.5))
-    _bar_metric(axes[0], across, "target_rate_mean", "target_rate_sd", "Target Recognition Rate (F)")
-    _bar_metric(axes[1], across, "reject_rate_mean", "reject_rate_sd", "Unknown Rejection Rate (F)")
-    _bar_metric(axes[2], across, "other_share_mean", "other_share_sd", "Other-Identity Share (F)")
+    _bar_metric(
+        axes[0], across, "target_rate_mean", "target_rate_sd", "Target Recognition Rate (F)"
+    )
+    _bar_metric(
+        axes[1], across, "reject_rate_mean", "reject_rate_sd", "Unknown Rejection Rate (F)"
+    )
+    _bar_metric(
+        axes[2], across, "other_share_mean", "other_share_sd", "Other-Identity Share (F)"
+    )
     fig.suptitle(
-        f"Phase 3 Final Evaluation — Forgetting Outcomes (Mean ± Sample SD, ddof=1) [{status_tag}]\n"
+        f"{synth_prefix}Phase 3 Final Evaluation — Forgetting Outcomes "
+        f"(Mean ± Sample SD, ddof=1) [{status_tag}]\n"
         f"{sample_tag} | {rev_tag}",
-        fontsize=10.5,
+        fontsize=10.2,
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.87))
     p1 = graphs_dir / "01_forgetting_outcomes_by_target_seed.png"
@@ -2625,13 +2712,22 @@ def _render_final_graphs(
     # 2. Retention metrics on retained test set (R)
     fig, axes = plt.subplots(1, 4, figsize=(16.0, 4.5))
     _bar_metric(axes[0], across, "accuracy_mean", "accuracy_sd", "Retained Top-1 Accuracy (R)")
-    _bar_metric(axes[1], across, "macro_accuracy_mean", "macro_accuracy_sd", "Macro Accuracy (61 cls)")
+    _bar_metric(
+        axes[1], across, "macro_accuracy_mean", "macro_accuracy_sd", "Macro Accuracy (61 cls)"
+    )
     _bar_metric(axes[2], across, "macro_f1_mean", "macro_f1_sd", "Retained Macro-F1 (61 cls)")
-    _bar_metric(axes[3], across, "retain_reject_rate_mean", "retain_reject_rate_sd", "Retain Rejection Rate")
+    _bar_metric(
+        axes[3],
+        across,
+        "retain_reject_rate_mean",
+        "retain_reject_rate_sd",
+        "Retain Rejection Rate",
+    )
     fig.suptitle(
-        f"Phase 3 Final Evaluation — Retained-Identity Utility (Mean ± Sample SD) [{status_tag}]\n"
+        f"{synth_prefix}Phase 3 Final Evaluation — Retained-Identity Utility "
+        f"(Mean ± Sample SD) [{status_tag}]\n"
         f"{sample_tag} | {rev_tag}",
-        fontsize=10.5,
+        fontsize=10.2,
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.87))
     p2 = graphs_dir / "02_retention_metrics_across_seeds.png"
@@ -2656,9 +2752,10 @@ def _render_final_graphs(
         "Centered Linear CKA avgpool (Retrain=1 ref check)",
     )
     fig.suptitle(
-        f"Phase 3 Final Evaluation — Reference Similarity to Paired Retrain [{status_tag}]\n"
+        f"{synth_prefix}Phase 3 Final Evaluation — Reference Similarity to Paired Retrain "
+        f"[{status_tag}]\n"
         f"{sample_tag} | Self-comparisons shown as reference checks only | {rev_tag}",
-        fontsize=10.0,
+        fontsize=9.8,
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.86))
     p3 = graphs_dir / "03_reference_similarity_agreement_cka.png"
@@ -2681,9 +2778,10 @@ def _render_final_graphs(
     axes[1].axhline(0.5, color="#333333", linestyle="--", linewidth=1.0, label="Chance (0.50)")
     axes[1].legend(frameon=False, fontsize=8)
     fig.suptitle(
-        f"Phase 3 Final Evaluation — Linear Probe Representation Check [{status_tag}]\n"
+        f"{synth_prefix}Phase 3 Final Evaluation — Linear Probe Representation Check "
+        f"[{status_tag}]\n"
         f"Fit on Probe Partition, Evaluated on Disjoint Test Partition | {rev_tag}",
-        fontsize=10.5,
+        fontsize=10.0,
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.86))
     p4 = graphs_dir / "04_linear_probe_representation_leakage.png"
@@ -2722,10 +2820,11 @@ def _render_final_graphs(
     )
     axes[3].axhline(0.0, color="#333333", linestyle="--", linewidth=1.0)
     fig.suptitle(
-        f"Phase 3 Final Evaluation — Exploratory Membership Inference [{status_tag}]\n"
+        f"{synth_prefix}Phase 3 Final Evaluation — Exploratory Membership Inference "
+        f"[{status_tag}]\n"
         f"Signed advantage = TPR - FPR = 2·BalAcc - 1 in [-1, 1]; Retrain uses reference cohorts | "
         f"{rev_tag}",
-        fontsize=10.0,
+        fontsize=9.8,
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.86))
     p5 = graphs_dir / "05_membership_inference_exploratory.png"
@@ -2733,7 +2832,7 @@ def _render_final_graphs(
     plt.close(fig)
     generated.append(str(p5))
 
-    # 6. Efficiency: across-seed mean ± SD of per-seed deduplicated run means + mask subset
+    # 6. Efficiency: across-seed mean ± SD of per-seed deduplicated run means + SalUn mask marker
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
     for idx, r in enumerate(across):
         c_m, c_sd = r.get("compute_seconds_mean"), r.get("compute_seconds_sd")
@@ -2745,20 +2844,38 @@ def _render_final_graphs(
                 capsize=4 if c_sd is not None else 0,
                 color=m_colors[idx],
             )
-    mask = [r["mask_seconds_mean"] if r.get("mask_seconds_mean") is not None else float("nan") for r in across]
-    axes[0].plot(
-        x_pos, mask, marker="o", linestyle="--", color="#D55E00", label="SalUn Mask Subset (s)"
-    )
+    for idx, r in enumerate(across):
+        if r.get("method") == "salun" and r.get("mask_seconds_mean") is not None:
+            m_val = float(r["mask_seconds_mean"])
+            axes[0].scatter(
+                [idx],
+                [m_val],
+                marker="D",
+                s=55,
+                color="#D55E00",
+                edgecolor="white",
+                linewidth=0.8,
+                zorder=5,
+                label=f"SalUn Mask Subset ({m_val:.2f}s)",
+            )
     axes[0].set_xticks(x_pos)
     axes[0].set_xticklabels(m_labels, rotation=22, ha="right", fontsize=8)
     axes[0].set_ylabel("Seconds per Unique Run (Mean ± Seed SD)")
     axes[0].set_title("Synchronized Training/Unlearning Compute")
-    axes[0].legend(frameon=False, fontsize=8)
+    axes[0].legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=8)
     axes[0].grid(axis="y", alpha=0.3)
 
     width = 0.36
-    elap = [r["elapsed_seconds_mean"] if r.get("elapsed_seconds_mean") is not None else float("nan") for r in across]
-    ev_t = [r["evaluation_seconds_mean"] if r.get("evaluation_seconds_mean") is not None else float("nan") for r in across]
+    elap = [
+        r["elapsed_seconds_mean"] if r.get("elapsed_seconds_mean") is not None else float("nan")
+        for r in across
+    ]
+    ev_t = [
+        r["evaluation_seconds_mean"]
+        if r.get("evaluation_seconds_mean") is not None
+        else float("nan")
+        for r in across
+    ]
     axes[1].bar([x - width / 2 for x in x_pos], elap, width=width, color="#56B4E9", label="Elapsed")
     axes[1].bar(
         [x + width / 2 for x in x_pos], ev_t, width=width, color="#009E73", label="Evaluation"
@@ -2767,12 +2884,13 @@ def _render_final_graphs(
     axes[1].set_xticklabels(m_labels, rotation=22, ha="right", fontsize=8)
     axes[1].set_ylabel("Seconds per Unique Run (Seed Mean)")
     axes[1].set_title("Job Elapsed Time vs Test Evaluation Time")
-    axes[1].legend(frameon=False, fontsize=8)
+    axes[1].legend(frameon=True, facecolor="white", framealpha=0.92, fontsize=8)
     axes[1].grid(axis="y", alpha=0.3)
     fig.suptitle(
-        f"Phase 3 Final Evaluation — Deduplicated Timing (Across 3 Seed Means) [{status_tag}]\n"
+        f"{synth_prefix}Phase 3 Final Evaluation — Deduplicated Timing (Across 3 Seed Means) "
+        f"[{status_tag}]\n"
         f"{rev_tag}",
-        fontsize=10.5,
+        fontsize=10.2,
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.87))
     p6 = graphs_dir / "06_efficiency_and_mask_timing.png"
@@ -2781,7 +2899,7 @@ def _render_final_graphs(
     generated.append(str(p6))
 
     # 7. Retained confusion breakdown
-    fig, ax = plt.subplots(figsize=(9.5, 4.6))
+    fig, ax = plt.subplots(figsize=(9.8, 4.9))
     corr_rates, targ_rates, oth_rates = [], [], []
     for method in methods:
         m_rows = [r for r in rows if r["method"] == method]
@@ -2799,7 +2917,8 @@ def _render_final_graphs(
             tot_sum += sum(sum(cr) for cr in cm)
         corr_rates.append(c_sum / tot_sum if tot_sum else float("nan"))
         targ_rates.append(t_sum / tot_sum if tot_sum else float("nan"))
-        oth_rates.append(max(0.0, 1.0 - corr_rates[-1] - targ_rates[-1]) if tot_sum else float("nan"))
+        rem = max(0.0, 1.0 - corr_rates[-1] - targ_rates[-1]) if tot_sum else float("nan")
+        oth_rates.append(rem)
 
     ax.bar(x_pos, corr_rates, label="Correct Retained Identity", color="#009E73")
     ax.bar(
@@ -2820,14 +2939,23 @@ def _render_final_graphs(
     ax.set_xticklabels(m_labels)
     ax.set_ylim(0.0, 1.05)
     ax.set_ylabel("Share of Retained Test Samples (R)")
-    ax.set_title(
-        f"Phase 3 Final Evaluation — Retained Confusion Breakdown [{status_tag}]\n"
-        f"{sample_tag} | {rev_tag}",
-        fontsize=10.0,
+    ax.legend(
+        frameon=True,
+        facecolor="white",
+        edgecolor="#cccccc",
+        framealpha=0.95,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.02),
+        ncol=3,
+        fontsize=8.5,
     )
-    ax.legend(frameon=False, loc="lower right", fontsize=8.5)
     ax.grid(axis="y", alpha=0.3)
-    fig.tight_layout()
+    fig.suptitle(
+        f"{synth_prefix}Phase 3 Final Evaluation — Retained Confusion Breakdown [{status_tag}]\n"
+        f"{sample_tag} | {rev_tag}",
+        fontsize=9.8,
+    )
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.87))
     p7 = graphs_dir / "07_retained_confusion_summary.png"
     fig.savefig(p7, dpi=300)
     plt.close(fig)
@@ -3103,7 +3231,7 @@ def build_final_report(
         timing_rows,
     )
 
-    # 7. Missingness, full diagnostics (histograms & forget top-1), confusion & per-identity accuracy
+    # 7. Missingness, full diagnostics (histograms & forget top-1), confusion & per-ID accuracy
     missingness_csv = _export_missingness_summary(audit["rows"], audit["pooled_mia_rows"], tier_dir)
     target_hist_csv = _export_target_score_histograms(audit["rows"], tier_dir)
     forget_top1_csv = _export_forget_top1_confusion(audit["rows"], tier_dir)
@@ -3206,12 +3334,13 @@ def format_final_report_summary(report: dict[str, Any]) -> str:
         "Partition: HOLDOUT TEST ONLY (Probe used only for frozen-backbone linear probe fit)",
         f"Report tier: {summary['report_tier']} | Output dir: {report['output_dir']}",
         "=" * 80,
-        f"Training campaign: {summary['campaign_id']} | Eval campaign: {summary['eval_campaign_id']}",
+        f"Training campaign: {summary['campaign_id']} | "
+        f"Eval campaign: {summary['eval_campaign_id']}",
         f"Training commit:   {summary['training_commit']}",
         f"Eval commit:       {summary['eval_commit']}",
         f"Complete seeds:    {summary['complete_seeds']} | Excluded: {summary['excluded_seeds']}",
-        f"Valid runs/rows:   {summary['total_unique_runs']}/{summary['expected_total_runs']} runs | "
-        f"{summary['total_rows']}/{summary['expected_total_rows']} rows",
+        f"Valid runs/rows:   {summary['total_unique_runs']}/{summary['expected_total_runs']} "
+        f"runs | {summary['total_rows']}/{summary['expected_total_rows']} rows",
     ]
     tt = summary["timing_totals"]
     lines.append(

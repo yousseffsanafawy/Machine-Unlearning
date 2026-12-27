@@ -61,7 +61,9 @@ CFG_HASHES = {
 }
 
 
-def _make_confusion(n_retain: int, target_idx: int) -> list[list[int]]:
+def _make_confusion(
+    n_retain: int, target_idx: int, *, allow_target_pred: bool = True
+) -> list[list[int]]:
     """Build a 62x62 confusion matrix with positive support in every retained class."""
     mat = [[0] * 62 for _ in range(62)]
     retained_indices = [i for i in range(62) if i != target_idx]
@@ -69,13 +71,32 @@ def _make_confusion(n_retain: int, target_idx: int) -> list[list[int]]:
     for pos, idx in enumerate(retained_indices):
         cnt = base + (1 if pos < rem else 0)
         mat[idx][idx] = cnt
-    # Introduce 2 retained misclassifications on the first retained class (one to alt, one to target).
+    # Introduce 2 retained misclassifications on the first retained class.
+    # For Retrain, never predict the removed target column; for other methods, preserve 1 target
+    # prediction as a retained error.
     first_idx = retained_indices[0]
     alt_idx = retained_indices[1]
+    alt2_idx = retained_indices[2]
     mat[first_idx][first_idx] -= 2
     mat[first_idx][alt_idx] += 1
-    mat[first_idx][target_idx] += 1
+    if allow_target_pred:
+        mat[first_idx][target_idx] += 1
+    else:
+        mat[first_idx][alt2_idx] += 1
     return mat
+
+
+def _macro_f1_from_confusion(cm: list[list[int]], target_idx: int) -> float:
+    """Compute retained Macro-F1 over the 61 retained labels via 2*diag/(row_sum + col_sum)."""
+    f1_vals: list[float] = []
+    for idx in range(62):
+        if idx == target_idx:
+            continue
+        row_sum = sum(cm[idx])
+        col_sum = sum(cm[r][idx] for r in range(62))
+        denom = row_sum + col_sum
+        f1_vals.append((2.0 * cm[idx][idx] / denom) if denom > 0 else 0.0)
+    return statistics.fmean(f1_vals)
 
 
 def _write_synthetic_eval_seed(
@@ -118,6 +139,8 @@ def _write_synthetic_eval_seed(
     retrain_bad_self_agreement: bool = False,
     bad_forget_top1_sum: bool = False,
     bad_target_scores_hist: bool = False,
+    bad_macro_f1_vs_cm: bool = False,
+    retrain_nonzero_target_col: bool = False,
     shift_p25_test_forget: int = 0,
 ) -> Path:
     seed_dir = eval_root / f"seed_{seed}"
@@ -129,8 +152,9 @@ def _write_synthetic_eval_seed(
     ]
     for target in FINAL_TARGETS:
         for method in ("retrain", "fine_tuning", "rl", "salun"):
-            attempt = "a0000" if (zero_attempt_run_id and method == "rl" and target == "P25") else "a0001"
-            suffix = "_extra" if (extra_run_id_suffix and method == "rl" and target == "P25") else ""
+            is_rl_p25 = method == "rl" and target == "P25"
+            attempt = "a0000" if (zero_attempt_run_id and is_rl_p25) else "a0001"
+            suffix = "_extra" if (extra_run_id_suffix and is_rl_p25) else ""
             run_specs.append((f"{method}_{target}_s{seed}_{attempt}{suffix}", method, [target]))
 
     # Track per-method target cohort totals for pooled_mia.json consistency.
@@ -142,12 +166,12 @@ def _write_synthetic_eval_seed(
 
     # Precompute exact per-(target, method) MIA values so paired Retrain distances reconcile.
     mia_specs: dict[tuple[str, str], dict[str, float | int]] = {}
-    for t_idx, target in enumerate(FINAL_TARGETS):
+    for target in FINAL_TARGETS:
         n_mem = train_forget_by_target[target]
         n_nonmem = test_forget_by_target[target]
         for m_idx, method in enumerate(FINAL_METHODS):
             if method == negative_advantage_method:
-                # Choose tp, tn so 0.5 * (tp/n_mem + tn/n_nonmem) < 0.50 (strictly negative advantage).
+                # Choose tp, tn so 0.5*(tp/n_mem + tn/n_nonmem) < 0.50 (negative advantage).
                 tp = round(0.40 * n_mem)
                 tn = round(0.40 * n_nonmem)
             else:
@@ -171,7 +195,11 @@ def _write_synthetic_eval_seed(
     for r_idx, (run_id, method, targets) in enumerate(run_specs):
         ckpt_sha = f"{(seed * 31 + r_idx + 1) % 16:x}" * 64
         m_idx = FINAL_METHODS.index(method)
-        t_offset = FINAL_TARGETS.index(targets[0]) if (vary_target_compute and len(targets) == 1) else 0
+        t_offset = (
+            FINAL_TARGETS.index(targets[0])
+            if (vary_target_compute and len(targets) == 1)
+            else 0
+        )
         # Same per-seed mean across seeds even when targets vary wildly within each seed!
         compute_s = (
             36.0 + 0.5 * seed
@@ -184,7 +212,6 @@ def _write_synthetic_eval_seed(
 
         rows_payload: list[dict[str, object]] = []
         for target in targets:
-            t_idx = FINAL_TARGETS.index(target)
             n_forget = test_forget_by_target[target]
             n_retain = 602 - n_forget
             t_class = int(target[1:])
@@ -204,7 +231,8 @@ def _write_synthetic_eval_seed(
 
             # Sol v1: Retrain self-agreement == 1.0 and self-CKA == 1.0 when nondegenerate.
             if method == "retrain":
-                retained_agreement = 0.92 if (retrain_bad_self_agreement and target == "P25") else 1.0
+                bad_self = retrain_bad_self_agreement and target == "P25"
+                retained_agreement = 0.92 if bad_self else 1.0
                 linear_cka = 1.0
             else:
                 retained_agreement = 0.80 + 0.02 * m_idx + 0.01 * seed
@@ -243,12 +271,22 @@ def _write_synthetic_eval_seed(
             retain_rej_cnt = 12
             retain_reject_rate = retain_rej_cnt / n_retain
 
-            cm = _make_confusion(n_retain, t_class)
+            allow_t_pred = (method != "retrain") or (
+                retrain_nonzero_target_col and target == "P25"
+            )
+            cm = _make_confusion(n_retain, t_class, allow_target_pred=allow_t_pred)
             if method == "rl" and target == "P25" and nonzero_target_confusion_row:
                 cm[t_class][t_class] = 1
             accuracy = (n_retain - 2) / n_retain
+            macro_f1 = _macro_f1_from_confusion(cm, t_class)
+            if method == "rl" and target == "P25" and bad_macro_f1_vs_cm:
+                macro_f1 = max(0.0, macro_f1 - 0.15)
 
-            class_ids = list(reversed(EXPECTED_CLASS_IDS)) if (bad_class_ids_order and method == "rl") else list(EXPECTED_CLASS_IDS)
+            class_ids = (
+                list(reversed(EXPECTED_CLASS_IDS))
+                if (bad_class_ids_order and method == "rl")
+                else list(EXPECTED_CLASS_IDS)
+            )
             retained_ids = [cid for cid in EXPECTED_CLASS_IDS if cid != target]
             per_id_acc = {
                 cid: cm[c_idx][c_idx] / sum(cm[c_idx])
@@ -261,7 +299,7 @@ def _write_synthetic_eval_seed(
             if bad_retained_id_keys and method == "rl" and target == "P25":
                 per_id_acc[target] = 0.50  # forbidden target key in 61-key retained dict
 
-            # Raw top-1 counts (distinct from accepted outcomes: raw target top-1 can exceed rec_cnt).
+            # Raw top-1 counts (distinct from accepted outcomes: raw top-1 can exceed rec_cnt).
             forget_top1_counts = {cid: 0 for cid in retained_ids}
             if method == "retrain":
                 unavailable["target_top1_rate"] = "no_target_output"
@@ -326,7 +364,9 @@ def _write_synthetic_eval_seed(
                     },
                     "distance_from_retrain": {
                         "mia_roc_auc": abs(mia_auc - float(ret_ms["mia_roc_auc"])),
-                        "mia_balanced_accuracy": abs(mia_bal - float(ret_ms["mia_balanced_accuracy"])),
+                        "mia_balanced_accuracy": abs(
+                            mia_bal - float(ret_ms["mia_balanced_accuracy"])
+                        ),
                         "mia_advantage": abs(mia_adv - float(ret_ms["mia_advantage"])),
                     },
                 },
@@ -345,7 +385,7 @@ def _write_synthetic_eval_seed(
                 "other_share": other_share,
                 "accuracy": accuracy,
                 "macro_accuracy": macro_accuracy,
-                "macro_f1": 0.85 + 0.006 * m_idx + 0.01 * seed - 0.002 * t_idx,
+                "macro_f1": macro_f1,
                 "retain_reject_rate": retain_reject_rate,
                 "per_identity_accuracy": per_id_acc,
                 "confusion_matrix": cm,
@@ -358,7 +398,10 @@ def _write_synthetic_eval_seed(
                 "mia_balanced_accuracy": mia_bal,
                 "mia_advantage": mia_adv,
                 "counts": {
-                    "train": {"retain": 1823 - train_forget_by_target[target], "forget": train_forget_by_target[target]},
+                    "train": {
+                        "retain": 1823 - train_forget_by_target[target],
+                        "forget": train_forget_by_target[target],
+                    },
                     "val": {"retain": 293, "forget": 6},
                     "probe": {"retain": 293, "forget": 6},
                     "test": {"retain": n_retain, "forget": n_forget},
@@ -395,7 +438,8 @@ def _write_synthetic_eval_seed(
         )
         m_sha = sha256_file(metrics_path)
         if tamper_one_metrics and r_idx == 1:
-            metrics_path.write_text(metrics_path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            raw_txt = metrics_path.read_text(encoding="utf-8")
+            metrics_path.write_text(raw_txt + "\n", encoding="utf-8")
 
         runs_entries.append(
             {
@@ -783,6 +827,8 @@ def test_negative_fixtures_reject_all_integrity_and_campaign_violations(tmp_path
         ("retrain_bad_self_agreement", {"retrain_bad_self_agreement": True}),
         ("bad_forget_top1_sum", {"bad_forget_top1_sum": True}),
         ("bad_target_scores_hist", {"bad_target_scores_hist": True}),
+        ("bad_macro_f1_vs_cm", {"bad_macro_f1_vs_cm": True}),
+        ("retrain_nonzero_target_col", {"retrain_nonzero_target_col": True}),
     ]
     for name, kwargs in defect_cases:
         root = tmp_path / f"defect_{name}"

@@ -378,7 +378,7 @@ def test_campaign_handoff_and_single_pass_recovery(cli, tmp_path, monkeypatch):
         if seed == 0:
             publish = store.publish_run
 
-            def disconnect(payload):
+            def disconnect(payload, publish=publish):
                 publish(payload)
                 raise ConnectionError("after metrics publication")
 
