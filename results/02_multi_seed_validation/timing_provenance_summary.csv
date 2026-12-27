@@ -1,0 +1,5 @@
+scope,is_complete,unique_run_ids,reused_runs,fresh_runs,total_unique_compute_seconds,historical_compute_seconds,new_compute_seconds,total_mask_seconds,total_unique_elapsed_seconds,historical_elapsed_seconds,new_elapsed_seconds,gpus,mixed_hardware
+seed_0,True,21,0,21,336.477189,0,336.477189,0.409977,1222.323697,0,1222.323697,NVIDIA L4,False
+seed_1,True,21,0,21,335.785183,0,335.785183,0.358811,1223.781808,0,1223.781808,NVIDIA L4,False
+seed_2,True,21,0,21,336.057429,0,336.057429,0.355962,1224.263619,0,1224.263619,NVIDIA L4,False
+campaign_total_valid_only,True,63,0,63,1008.319802,0,1008.319802,1.124750,3670.369124,0,3670.369124,NVIDIA L4,False

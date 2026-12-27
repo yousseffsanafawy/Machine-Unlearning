@@ -16,8 +16,10 @@ without one selected identity, while keeping retained-identity performance and c
 
 [Experiment 01 — P25 validation pilot, seed 0](results/01_p25_seed0_validation/README.md)
 includes the selected checkpoints, the full validation grid and seven plots.
-[Human Gate 2 is approved](configs/unlearning/README.md). Phase 2 continues with
-the multi-target and multi-seed experiments. Phase 3 is reserved for final evaluation.
+[Human Gate 2 is approved](configs/unlearning/README.md).
+[Experiment 02 — multi-target, multi-seed validation matrix](results/02_multi_seed_validation/README.md)
+summarizes all 63 unique jobs (5 targets × 3 seeds) and 75 validation rows with four plots.
+Phase 3 is reserved for final evaluation after the separate evaluation freeze.
 
 ## Repository layout
 

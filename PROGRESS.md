@@ -1,5 +1,16 @@
 # PROGRESS — FORGET ME
 
+## Experiment 02 — Multi-target, multi-seed validation matrix
+
+The [reviewed validation snapshot](results/02_multi_seed_validation/README.md)
+summarizes all 63 unique logical jobs (5 fixed targets × 3 seeds, 75 validation
+rows) executed at training revision `e99e993` on NVIDIA L4 with the frozen Gate 2
+configurations (`lr = 0.01`, epochs `5/3/3`, SalUn `50%` mask, `0` reused baselines).
+Synchronized compute totaled `1008.32 s` (including `1.12 s` for SalUn masks) and
+deduplicated job elapsed time totaled `3670.37 s`. All 63 private checkpoint files
+were independently SHA-256 byte-verified against the three seed manifests. Phase 3
+final evaluation remains sealed pending the separate `eval-frozen` review.
+
 ## Experiment 01 — P25 validation pilot
 
 The [reviewed validation snapshot](results/01_p25_seed0_validation/README.md)
