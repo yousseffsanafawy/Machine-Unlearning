@@ -1,4 +1,4 @@
-# Template only. Numeric values are frozen at Gate 2 — this file is not a source of them.
+# Original and target-specific Retrain settings retained at Human Gate 2.
 
 architecture: resnet18
 pretrained:
@@ -10,10 +10,10 @@ head:
   retrained: 61         # K-1 for a target-specific retrain
 optimizer:
   name: adamw
-  lr: null
-  weight_decay: null
+  lr: 0.0001
+  weight_decay: 0.0001
 schedule:
-  epochs: null
+  epochs: 15
   scheduler: cosine
 loss: cross_entropy
 class_weights:
@@ -22,7 +22,7 @@ class_weights:
 checkpoint_rule: best_validation_macro_f1
 loader:
   num_workers: 0
-  batch_size: null
+  batch_size: 32
   never_emit_batch_of_size_1: true
 deterministic:
   split_seed: 42

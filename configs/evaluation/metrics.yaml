@@ -1,4 +1,4 @@
-# Template only. Numeric values are frozen at Gate 2 — this file is not a source of them.
+# Evaluation plan. The separate eval-frozen review must precede test access.
 
 metrics:
   rejection_threshold:

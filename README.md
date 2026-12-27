@@ -16,7 +16,10 @@ without one selected identity, while keeping retained-identity performance and c
 
 [Experiment 01 — P25 validation pilot, seed 0](results/01_p25_seed0_validation/README.md)
 includes the selected checkpoints, the full validation grid and seven plots.
-Human Gate 2 is pending. The full multi-target study and final test evaluation have not run.
+[Human Gate 2 is approved](configs/unlearning/README.md).
+[Experiment 02 — multi-target, multi-seed validation matrix](results/02_multi_seed_validation/README.md)
+summarizes all 63 unique jobs (5 targets × 3 seeds) and 75 validation rows with four plots.
+Phase 3 is reserved for final evaluation after the separate evaluation freeze.
 
 ## Repository layout
 
@@ -24,9 +27,10 @@ Human Gate 2 is pending. The full multi-target study and final test evaluation h
 forget-me/
 ├── PLAN.md, SPRINTS.md, PROGRESS.md
 ├── README.md, pyproject.toml, requirements.txt, .gitignore
-├── configs/                  # structural templates; numeric values frozen at gates, not here
+├── configs/                  # training settings and evaluation plan
 │   ├── data/lfw.yaml
 │   ├── model/resnet18.yaml
+│   ├── unlearning/           # Gate 2 selections for Experiment 02
 │   └── evaluation/metrics.yaml
 ├── data/
 │   ├── raw/                  # local only, git-ignored (LFW funneled images)

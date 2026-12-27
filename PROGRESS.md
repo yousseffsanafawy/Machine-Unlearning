@@ -1,5 +1,16 @@
 # PROGRESS — FORGET ME
 
+## Experiment 02 — Multi-target, multi-seed validation matrix
+
+The [reviewed validation snapshot](results/02_multi_seed_validation/README.md)
+summarizes all 63 unique logical jobs (5 fixed targets × 3 seeds, 75 validation
+rows) executed at training revision `e99e993` on NVIDIA L4 with the frozen Gate 2
+configurations (`lr = 0.01`, epochs `5/3/3`, SalUn `50%` mask, `0` reused baselines).
+Synchronized compute totaled `1008.32 s` (including `1.12 s` for SalUn masks) and
+deduplicated job elapsed time totaled `3670.37 s`. All 63 private checkpoint files
+were independently SHA-256 byte-verified against the three seed manifests. Phase 3
+final evaluation remains sealed pending the separate `eval-frozen` review.
+
 ## Experiment 01 — P25 validation pilot
 
 The [reviewed validation snapshot](results/01_p25_seed0_validation/README.md)
@@ -8,9 +19,17 @@ the official seed-0 session at revision `8e5e447`. The GPU smoke check and
 validation pilot completed. The local review verified the transfer digests,
 candidate scores, joint selection and retention guard from the saved records.
 
-Pending Human Gate 2, review the proposed settings and freeze the approved
-configurations before the multi-target study. Keep the repaired split fixed.
-The evaluation freeze and first test access remain separate, later steps.
+**Human Gate 2 closed.** The owner approved the pilot and
+[frozen training settings](configs/unlearning/README.md). The YAML files
+match the verified selection and published rows. The original grid-search
+script remains available to reproduce the pilot.
+
+Phase 2 continues with Experiment 02. Build and verify the matrix runner
+before training across the fixed targets and seeds. Phase 3 covers final
+evaluation after the separate evaluation freeze. No test data were accessed.
+
+Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/test_smoke.py tests/test_tuning_protocol.py -o addopts=''`
+(28 passed), `ruff check .` and `git diff --check` (both clean).
 
 ## P25 tuning infrastructure on `phase2`
 
