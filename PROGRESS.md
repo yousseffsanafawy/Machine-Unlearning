@@ -4,7 +4,7 @@
 
 **Stage B passed.** The corrected evaluator at `fd5da9f` passed [57 CPU tests](README.md#local-verification) in 115.11 seconds on the independent rerun. The suites cover 9 metric, 43 runner and 5 report tests. The report checks reject inconsistent retained Macro-F1 and impossible predictions of a removed Retrain class. The separate synthetic review verified 24 artifact digests, seven plots, 75 confusion-derived scores and 15 Retrain target columns. These checks used no real test images.
 
-**Stage C pending.** Review and tag a clean evaluator revision, then authorize the [Colab procedure](docs/FINAL_EVALUATION_RUNBOOK.md). Stage D covers reconciliation and Human Gate 3. The [demo decision](docs/DECISIONS.md) is accepted. Implementation and delivery remain open.
+**Phase 3 closed.** The [official evaluation](results/03_final_evaluation/README.md) passed the final review. All 63 checkpoints, 75 rows, 15 pooled membership records and 24 artifact hashes were verified. The L4 was released. Phase 4 covers the local demo and delivery.
 
 See the [handoff](docs/PROJECT_HANDOFF.md) for the current interpretation. Earlier entries below record conditions at each milestone.
 
@@ -17,7 +17,7 @@ configurations (`lr = 0.01`, epochs `5/3/3`, SalUn `50%` mask, `0` reused baseli
 Synchronized compute totaled `1008.32 s` (including `1.12 s` for SalUn masks) and
 deduplicated job elapsed time totaled `3670.37 s`. All 63 private checkpoint files
 were independently SHA-256 byte-verified against the three seed manifests. Phase 3
-final evaluation remains sealed pending the separate `eval-frozen` review.
+final evaluation subsequently completed at `eval-frozen`.
 
 ## Experiment 01 — P25 validation pilot
 

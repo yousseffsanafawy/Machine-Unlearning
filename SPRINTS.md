@@ -5,7 +5,7 @@ Companion to `PLAN.md` (project plan v2.1). Put both files in the repository roo
 
 ## 0. Current position
 
-The working phase numbers group several tasks from this original roadmap. Phase 2 completed pilot selection and task 4.1. Phase 3, Sprint 2 completed synthetic checks for 4.2 and the reporting code. Tasks 4.3–4.5 still require a reviewed freeze and authorized official run. Human Gate 3 precedes interpretation. Sprint 5 covers delivery.
+The working phase numbers group several tasks from this original roadmap. Phase 2 completed pilot selection and task 4.1. Phase 3, Sprint 2 completed synthetic checks for 4.2 and the reporting code. Tasks 4.3–4.5 and the final review are complete. See the [official results](results/03_final_evaluation/README.md). Sprint 5 covers delivery.
 
 Read the [handoff](docs/PROJECT_HANDOFF.md) before starting a task. The [evaluation protocol](docs/FINAL_EVALUATION_PROTOCOL.md) defines the file contract. The [architecture decisions](docs/DECISIONS.md) define the demo. The legacy Gradio package pin does not define the application stack.
 

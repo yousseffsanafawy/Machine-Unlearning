@@ -1,8 +1,10 @@
 # Phase 3 Final Evaluation Execution Runbook
 
-**Stage B passed. Stage C awaits freeze and authorization.** See [evidence](../PROGRESS.md) and the [metric definitions](FINAL_EVALUATION_PROTOCOL.md). The default is one L4. Stage training inputs once in runtime storage and use Drive for durable recovery. Record the approved evaluator revision and preserve the existing training revision.
+**Staging note.** The Linux staging helper created a symbolic link at `data/raw/lfw_home/lfw_funneled`. The evaluator rejects links inside the raw root. Before inference, the operator verified the archive, preserved the link in scratch and copied the verified directory to the expected local path. The frozen code and path checks remained intact. The template alone does not include this operational correction.
 
-This runbook governs the future authorized execution of **Phase 3 Final Evaluation**
+**Campaign closed.** Use the [published results](../results/03_final_evaluation/README.md). Keep the original test campaign read-only. See [evidence](../PROGRESS.md) and the [metric definitions](FINAL_EVALUATION_PROTOCOL.md). The default is one L4. Stage training inputs once in runtime storage and use Drive for durable recovery. Record the approved evaluator revision and preserve the existing training revision.
+
+This runbook records the procedure for the authorized execution of **Phase 3 Final Evaluation**
 on the 63 checkpoints produced in Phase 2 (`exp02_e99e993_20261227_01`).
 No test or probe partition access is permitted until all pre-freeze gates below pass.
 

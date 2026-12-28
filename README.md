@@ -12,7 +12,7 @@ Start with the [team handoff](docs/PROJECT_HANDOFF.md) for results, assumptions 
 
 ## Status
 
-**Phase 3, Sprint 2.** All 63 training jobs and 57 synthetic evaluator tests passed. Official held-out evaluation is pending review, freeze and authorization. No test-set scores are published here.
+**Phase 3, Sprint 2.** All 63 training jobs and 57 synthetic evaluator tests passed. [Official test results](results/03_final_evaluation/README.md) are complete across three seeds. The test set is closed.
 
 | Question | Where to look |
 |---|---|

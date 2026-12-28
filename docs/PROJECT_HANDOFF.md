@@ -1,8 +1,8 @@
 # Forget Me | Team handoff for Youssef
 
-**Phase 3, Sprint 2 · Synthetic verification passed · Official evaluation pending**
+**Phase 3, Sprint 2 · Official evaluation complete**
 
-The team has trained all 63 models needed for this study. The next experiment measures their behavior on held-out images. Do not repeat tuning or training. The validation snapshots below and the evaluator tests address different questions.
+The team has trained all 63 models needed for this study. The [final report](../results/03_final_evaluation/README.md) measures their behavior on held-out images. Do not repeat tuning or training. The validation snapshots below and the evaluator tests address different questions.
 
 ## What we completed
 
@@ -12,7 +12,7 @@ The team has trained all 63 models needed for this study. The next experiment me
 | Original and Retrain baselines | [Pilot report](gpu_pilot_report.md) · [Model settings](../configs/model/resnet18.yaml) | Compare each method to a target-excluded reference from the same seed |
 | Experiment 01 | [P25, seed 0](../results/01_p25_seed0_validation/README.md) | Nine tuning trials produced 36 validation candidates. Gate 2 fixed the settings. |
 | Experiment 02 | [Multi-seed results](../results/02_multi_seed_validation/README.md) · [Training runner](../scripts/run_matrix.py) | All 63 jobs were fresh. The earlier baselines lacked comparable timing evidence. |
-| Final evaluation software | [Protocol](FINAL_EVALUATION_PROTOCOL.md) · [Testing evidence](../PROGRESS.md) | Synthetic checks passed. No official test results exist at this handoff. |
+| Final evaluation software | [Protocol](FINAL_EVALUATION_PROTOCOL.md) · [Testing evidence](../PROGRESS.md) | All 63 checkpoints passed evaluation. See the [official results](../results/03_final_evaluation/README.md). |
 | Demo | [Architecture decision](DECISIONS.md) | Local Docker Compose, FastAPI and Next.js selected. Implementation pending. |
 
 The previous Sprint 3 handoff is available in Git history at `3d32f5b:docs/PROJECT_HANDOFF.md`. Its early Colab blockers have been resolved for training.
@@ -33,19 +33,15 @@ Each of seeds 0, 1 and 2 has one Original. For each of P25, P21, P24, P05 and P5
 | Random Labeling | 85.47% | 1.11% | 39.17% | 6.86 s |
 | SalUn | 87.90% | 1.11% | 47.10% | 7.22 s |
 
-**Validation only.** These rounded values come from the [across-seed CSV](../results/02_multi_seed_validation/validation_across_seeds_summary.csv). Each seed contributes the mean for five targets. See the CSV for sample deviations. Fine-tuning retained the highest Macro-F1. SalUn and Random Labeling had the same target rate, with higher retention for SalUn. Retrain cannot predict the removed class. The held-out evaluation must still examine feature recoverability and membership signals.
+**Validation only.** These rounded values come from the [across-seed CSV](../results/02_multi_seed_validation/validation_across_seeds_summary.csv). Each seed contributes the mean for five targets. See the CSV for sample deviations. Fine-tuning retained the highest Macro-F1. SalUn and Random Labeling had the same target rate, with higher retention for SalUn. Retrain cannot predict the removed class. The separate test report includes feature recoverability and membership signals.
 
 ## What the 57 passing tests establish
 
 The CPU suites exercised mathematical definitions, partition isolation, resume behavior, report generation and deliberately invalid records. The integration fixture recorded 63 distinct synthetic test extractions and zero repeated calls after recovery. It never measured a real model on the held-out images. The chart tests use artificial data and must stay out of the research results.
 
-## Next operation on Colab
+## Closed evaluation campaign
 
-1. Review the exact clean evaluator commit and freeze it with `eval-frozen`. Obtain explicit authorization before opening protected inputs. The immutable training commit is `e99e993b4a5fec759bf3af3d65cc3c7362fd6aca`.
-2. Follow the [runbook](FINAL_EVALUATION_RUNBOOK.md) with the [evaluation notebook](../notebooks/final_evaluation_colab.ipynb) and its matching offline Git bundle. Use the prepared split and private training campaign. Verify the L4 environment and staged digests.
-3. For each checkpoint, fit calibration from the specified training and validation cohorts and a fixed binary probe on the 299 probe images. Evaluate the 602 test images once per checkpoint. Original reuses one pass across targets. This is 37,926 test image predictions on 602 distinct images.
-4. Verify seed 0 before proceeding to seeds 1 and 2. Preserve interrupted evidence and stop on ambiguous test intent. Rebuild reports from the saved metrics without repeating inference.
-5. Require 63 unique jobs, 75 target rows, 15 pooled membership rows, verified artifact hashes and a clean privacy audit. Review results at Human Gate 3 before interpretation. Report limitations without retuning.
+The [official exports](../results/03_final_evaluation/README.md) are the source for the demo. Evaluation used the tagged revision and a physical copy of the verified image directory in Colab. See the [runbook](FINAL_EVALUATION_RUNBOOK.md). No further test pass is needed.
 
 ## What travels with the repository
 

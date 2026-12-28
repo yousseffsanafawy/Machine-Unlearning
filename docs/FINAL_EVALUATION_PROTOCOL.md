@@ -2,7 +2,7 @@
 
 **Phase 3 / Sprint 2 · Shared interface v1 · Synthetic verification passed**
 
-This specification covers Experiment 02 under SPRINTS.md §§4.5–4.6 and PLAN.md §6. The owner must approve the protocol and exact evaluator revision before the `eval-frozen` tag. A separate authorization is required for real evaluation. [Stage B evidence](../PROGRESS.md) covers synthetic data only. The official run is pending. The example below is hand-written.
+This specification covers Experiment 02 under SPRINTS.md §§4.5–4.6 and PLAN.md §6. The owner must approve the protocol and exact evaluator revision before the `eval-frozen` tag. A separate authorization is required for real evaluation. [Stage B evidence](../PROGRESS.md) covers synthetic data only. The [official run](../results/03_final_evaluation/README.md) completed at the approved tag. The example below is hand-written.
 
 ## Entry point and provenance
 

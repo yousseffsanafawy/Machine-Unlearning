@@ -3,7 +3,7 @@
 **Project:** FORGET ME: Identity-Level Machine Unlearning for Face Recognition  
 **Version:** 2.1 — revised team baseline  
 **Date:** 23 December 2026  
-**Current status** — Phase 3, Sprint 2. Training and synthetic verification are complete. Official test access is pending. See the [handoff](docs/PROJECT_HANDOFF.md) and [sprint specification](SPRINTS.md). The numbered phases in §10 describe the original roadmap. The handoff uses the team's working phase numbers.
+**Current status** — Phase 3, Sprint 2. Phase 3 closed after the [official evaluation](results/03_final_evaluation/README.md). See the [handoff](docs/PROJECT_HANDOFF.md) and [sprint specification](SPRINTS.md). The numbered phases in §10 describe the original roadmap. The handoff uses the team's working phase numbers.
 
 ## 0. Executive summary
 
