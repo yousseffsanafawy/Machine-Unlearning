@@ -1,5 +1,17 @@
 # PROGRESS — FORGET ME
 
+## Phase 4 | Single demo delivery sprint
+
+The [local presentation](demo/README.md) uses a Next.js interface and FastAPI service with Docker Compose. The published evaluation stays immutable. The server checks both result sets before display. The private CPU path compares stored checkpoints on a validation image. Live training remains outside this build. Review [the report](docs/REPORT.md), [limitations](docs/LIMITATIONS.md) and [defense guide](docs/explain/QA.md).
+
+## Previous milestone · Phase 3, Sprint 2
+
+**Stage B passed.** The corrected evaluator at `fd5da9f` passed [57 CPU tests](README.md#local-verification) in 115.11 seconds on the independent rerun. The suites cover 9 metric, 43 runner and 5 report tests. The report checks reject inconsistent retained Macro-F1 and impossible predictions of a removed Retrain class. The separate synthetic review verified 24 artifact digests, seven plots, 75 confusion-derived scores and 15 Retrain target columns. These checks used no real test images.
+
+**Phase 3 closed.** The [official evaluation](results/03_final_evaluation/README.md) passed the final review. All 63 checkpoints, 75 rows, 15 pooled membership records and 24 artifact hashes were verified. The L4 was released. Phase 4 covers the local demo and delivery.
+
+See the [handoff](docs/PROJECT_HANDOFF.md) for the current interpretation. Earlier entries below record conditions at each milestone.
+
 ## Experiment 02 — Multi-target, multi-seed validation matrix
 
 The [reviewed validation snapshot](results/02_multi_seed_validation/README.md)
@@ -9,7 +21,7 @@ configurations (`lr = 0.01`, epochs `5/3/3`, SalUn `50%` mask, `0` reused baseli
 Synchronized compute totaled `1008.32 s` (including `1.12 s` for SalUn masks) and
 deduplicated job elapsed time totaled `3670.37 s`. All 63 private checkpoint files
 were independently SHA-256 byte-verified against the three seed manifests. Phase 3
-final evaluation remains sealed pending the separate `eval-frozen` review.
+final evaluation subsequently completed at `eval-frozen`.
 
 ## Experiment 01 — P25 validation pilot
 
@@ -24,9 +36,7 @@ candidate scores, joint selection and retention guard from the saved records.
 match the verified selection and published rows. The original grid-search
 script remains available to reproduce the pilot.
 
-Phase 2 continues with Experiment 02. Build and verify the matrix runner
-before training across the fixed targets and seeds. Phase 3 covers final
-evaluation after the separate evaluation freeze. No test data were accessed.
+Experiment 02 subsequently completed with these settings. See the matrix entry above.
 
 Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/test_smoke.py tests/test_tuning_protocol.py -o addopts=''`
 (28 passed), `ruff check .` and `git diff --check` (both clean).
@@ -105,7 +115,7 @@ Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/te
   in pair order. Totals stay 1,823 / 299 / 299 / 602 per identity; new split SHA-256
   `2659185d412d8868c239ea98246c35c8ecdcd72d9158b220ceac44d7becd3955`; 15 tests pass.
 
-## Next
+## Historical next steps at the baseline milestone
 
 - Sprint 2 is implemented and committed on `sprint-2` (2.1–2.5): dataset/model, trainers,
   metrics/τ, CLIs and `notebooks/pilot_colab.ipynb`. The full 15-epoch pilot was not run
@@ -113,7 +123,7 @@ Gate verification used `python -m pytest -q tests/test_gate2_configs.py tests/te
 - After the user runs the notebook, report the two run folders' `val_metrics.json`, then
   evaluation on the frozen split (SPRINTS 2.4/3). No code change is needed to start.
 
-## Open problems / decisions
+## Historical open problems / decisions
 
 - `data/splits/splits.json`, manifests and duplicate reports are git-ignored because their
   paths contain names; only `*.sha256` sidecars and name-free `targets.json` are committed.

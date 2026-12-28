@@ -1,5 +1,7 @@
 # Sprint 3 — Unlearning and pilot selection
 
+> The pilot is complete. See the [selected settings](../../configs/unlearning/README.md) and [multi-seed follow-up](sprint-4.md).
+
 The [validation pilot](../../results/01_p25_seed0_validation/README.md)
 compared three updates to the same Original checkpoint. Fine-tuning used
 retained images only. Random Labeling and SalUn used identical wrong labels

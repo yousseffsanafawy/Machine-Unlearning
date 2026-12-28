@@ -39,3 +39,8 @@ lfw-names.txt
 
 # ---- local paths in files that might be committed ----
 *.local.yaml
+
+# Local-only demonstration assets and settings
+/demo/private/
+/.env
+/demo/.env

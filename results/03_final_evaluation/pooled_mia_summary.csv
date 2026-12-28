@@ -1,0 +1,6 @@
+partition,method,is_reference_method,n_seeds,n_members_per_seed,n_nonmembers_per_seed,pooled_mia_roc_auc_mean,pooled_mia_roc_auc_sd,pooled_mia_roc_auc_n_seeds_available,pooled_mia_balanced_accuracy_mean,pooled_mia_balanced_accuracy_sd,pooled_mia_balanced_accuracy_n_seeds_available,pooled_mia_advantage_mean,pooled_mia_advantage_sd,pooled_mia_advantage_n_seeds_available,abs_diff_mia_roc_auc_vs_retrain_mean,abs_diff_mia_roc_auc_vs_retrain_sd,abs_diff_mia_balanced_accuracy_vs_retrain_mean,abs_diff_mia_balanced_accuracy_vs_retrain_sd,abs_diff_mia_advantage_vs_retrain_mean,abs_diff_mia_advantage_vs_retrain_sd
+test,original,False,3,240,79,0.751037,0.026846,3,0.692739,0.007640,3,0.385478,0.015279,3,0.215172,0.054928,0.192739,0.007640,0.385478,0.015279
+test,retrain,True,3,240,79,0.535865,0.028169,3,0.500000,0.000000,3,0.000000,0.000000,3,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000
+test,fine_tuning,False,3,240,79,0.509476,0.043611,3,0.500000,0.000000,3,0.000000,0.000000,3,0.048892,0.024995,0.000000,0.000000,0.000000,0.000000
+test,rl,False,3,240,79,0.608316,0.013612,3,0.519392,0.019879,3,0.038783,0.039757,3,0.072451,0.035093,0.019497,0.019723,0.038994,0.039446
+test,salun,False,3,240,79,0.586674,0.044210,3,0.522917,0.004167,3,0.045833,0.008333,3,0.050809,0.020545,0.022917,0.004167,0.045833,0.008333

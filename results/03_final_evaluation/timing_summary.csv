@@ -1,0 +1,5 @@
+scope,unique_runs,total_compute_seconds,total_mask_seconds,total_elapsed_seconds,total_evaluation_seconds
+seed_0,21,336.477189,0.409977,1222.323697,172.275635
+seed_1,21,335.785183,0.358811,1223.781808,171.464295
+seed_2,21,336.057429,0.355962,1224.263619,172.690550
+campaign_total_valid_only,63,1008.319802,1.124750,3670.369124,516.430480

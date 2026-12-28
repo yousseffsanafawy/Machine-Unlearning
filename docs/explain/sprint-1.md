@@ -1,5 +1,7 @@
 # Sprint 1 — LFW audit, duplicates, split, targets (explain sheet)
 
+> The [approved protocol](../DATA_PROTOCOL.md) records the duplicate repair and the split used in both experiments.
+
 **What was built.** `scripts/audit_lfw.py` downloads LFW funneled through scikit-learn
 (243,346,528-byte archive; 250,937,116 bytes extracted) and audits the real source:
 13,233 images / 5,749 identities, with the 20+/50+/100+ counts (62/3,023, 12/1,560,

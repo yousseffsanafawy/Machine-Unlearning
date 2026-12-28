@@ -1,6 +1,6 @@
 # DATA PROTOCOL — LFW funneled → closed-set identity classification
 
-Status: frozen for training, subject only to the duplicate review at Gate 1 (§6).
+**Gate 1 approved.** Four cross-partition duplicate pairs were repaired (§6). The same split governs both validation campaigns and the pending [final evaluation](FINAL_EVALUATION_PROTOCOL.md).
 
 ## 1. What this dataset is, and is not
 

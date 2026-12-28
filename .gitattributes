@@ -1,0 +1,5 @@
+# Preserve the exact exported bytes for the SHA-256 manifest.
+results/03_final_evaluation/** -text
+results/03_final_evaluation/README.md text eol=lf
+
+results/03_final_evaluation/**/*.csv whitespace=cr-at-eol

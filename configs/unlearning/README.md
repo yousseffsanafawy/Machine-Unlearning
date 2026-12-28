@@ -21,7 +21,7 @@ Keep the [split and targets](../../data/splits/targets.json) fixed. Expand acros
 targets with seed 0, then repeat with seeds 1 and 2 using the
 [baseline protocol](../model/resnet18.yaml). Record the resolved settings and
 their hashes per run. The pilot script remains a grid search for reproduction.
-The future matrix runner must consume these fixed settings without selecting
+The [matrix runner](../../scripts/run_matrix.py) used these fixed settings for [Experiment 02](../../results/02_multi_seed_validation/README.md) without selecting
 new epochs per target. Recalibrate the rejection threshold per checkpoint on
 retained validation images as specified in [SPRINTS.md](../../SPRINTS.md).
 

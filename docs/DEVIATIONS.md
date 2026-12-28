@@ -158,3 +158,11 @@ For each model/checkpoint, record:
 - **Impact:** Local CPU tests continue using `--runtime-profile local`
   (`requirements.txt`); Colab L4 runs record `runtime_profile: "colab-l4"` and
   exact full build strings in `run_manifest.json`.
+
+## D-006 — Local demo stack
+
+The team replaced the initial Gradio proposal with Docker Compose, FastAPI and Next.js for an interactive local presentation. The [decision record](DECISIONS.md) specifies offline behavior, privacy and fallback requirements. This changes delivery only.
+
+## D-007 — Evaluation provenance
+
+The training and evaluation revisions are distinct. Preserve the immutable training manifest and bind a separate evaluator revision to each evaluation campaign. Isolate demo development to prevent changes to either campaign. See the [runbook](FINAL_EVALUATION_RUNBOOK.md).
