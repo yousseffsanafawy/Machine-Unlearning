@@ -1,6 +1,10 @@
 # PROGRESS — FORGET ME
 
-## Current milestone · Phase 3, Sprint 2
+## Phase 4 | Single demo delivery sprint
+
+The [local presentation](demo/README.md) uses a Next.js interface and FastAPI service with Docker Compose. The published evaluation stays immutable. The server checks both result sets before display. The private CPU path compares stored checkpoints on a validation image. Live training remains outside this build. Review [the report](docs/REPORT.md), [limitations](docs/LIMITATIONS.md) and [defense guide](docs/explain/QA.md).
+
+## Previous milestone · Phase 3, Sprint 2
 
 **Stage B passed.** The corrected evaluator at `fd5da9f` passed [57 CPU tests](README.md#local-verification) in 115.11 seconds on the independent rerun. The suites cover 9 metric, 43 runner and 5 report tests. The report checks reject inconsistent retained Macro-F1 and impossible predictions of a removed Retrain class. The separate synthetic review verified 24 artifact digests, seven plots, 75 confusion-derived scores and 15 Retrain target columns. These checks used no real test images.
 

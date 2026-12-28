@@ -271,7 +271,7 @@ Sprint order matters; dates do not. Fit them to the discussion date.
 
 | Task | Output |
 |---|---|
-| 5.1 Local two-view demo | Docker Compose with FastAPI and Next.js. Separate live inference, live SalUn and precomputed fallback. |
+| 5.1 Local two-view demo | Docker Compose with FastAPI and Next.js. Run optional live inference on precomputed weights. See D-006 for the release scope. |
 | 5.2 Report (`PLAN.md` §17) and `LIMITATIONS.md` | `docs/REPORT.md` |
 | 5.3 Slides: problem, dataset, architecture, methods, results, "did it really forget?", demo, conclusions | 8–10 slides |
 | 5.4 Reproducibility check | fresh clone, setup, tests, app launch, tables rebuilt |

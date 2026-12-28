@@ -13,7 +13,7 @@ The team has trained all 63 models needed for this study. The [final report](../
 | Experiment 01 | [P25, seed 0](../results/01_p25_seed0_validation/README.md) | Nine tuning trials produced 36 validation candidates. Gate 2 fixed the settings. |
 | Experiment 02 | [Multi-seed results](../results/02_multi_seed_validation/README.md) · [Training runner](../scripts/run_matrix.py) | All 63 jobs were fresh. The earlier baselines lacked comparable timing evidence. |
 | Final evaluation software | [Protocol](FINAL_EVALUATION_PROTOCOL.md) · [Testing evidence](../PROGRESS.md) | All 63 checkpoints passed evaluation. See the [official results](../results/03_final_evaluation/README.md). |
-| Demo | [Architecture decision](DECISIONS.md) | Local Docker Compose, FastAPI and Next.js selected. Implementation pending. |
+| Demo | [Architecture decision](DECISIONS.md) | Local Docker Compose, FastAPI and Next.js selected. See the [presentation walkthrough](../demo/README.md). |
 
 The previous Sprint 3 handoff is available in Git history at `3d32f5b:docs/PROJECT_HANDOFF.md`. Its early Colab blockers have been resolved for training.
 
@@ -49,4 +49,4 @@ The checkout includes source, templates, tests, frozen settings, aggregate valid
 
 ## Delivery after evaluation
 
-The demo can be developed independently of the frozen checkout. Complete the demo and its offline fallback, research report, limitations, slides, clean-clone rehearsal and discussion preparation. The [delivery checklist](../SPRINTS.md) tracks these separately from scientific evaluation.
+Use the [walkthrough](../demo/README.md), [report](REPORT.md), [limitations](LIMITATIONS.md) and [oral defense guide](explain/QA.md). The [delivery checklist](../SPRINTS.md) tracks these separately from scientific evaluation.

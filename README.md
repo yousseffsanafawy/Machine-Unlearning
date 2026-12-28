@@ -10,6 +10,18 @@ Start with the [team handoff](docs/PROJECT_HANDOFF.md) for results, assumptions 
 > model and evaluation protocol. No experiment here proves that every trace of a person's
 > identity has been erased, and no target-class prediction rate alone is proof of forgetting.
 
+## Run the interactive demo
+
+From this repository root with Docker Desktop running, use the following command.
+
+```sh
+docker compose up -d --build --wait
+```
+
+Open [Forget Me](http://127.0.0.1:3000). Start with P25, seed 0 and SalUn. Switch between Experiment and Results. The default build presents verified test and validation measurements offline after provisioning. The optional CPU mode requires private validation assets and stored weights.
+
+[Demo walkthrough](demo/README.md) | [Research report](docs/REPORT.md) | [Limitations](docs/LIMITATIONS.md) | [One-hour discussion guide](docs/explain/QA.md)
+
 ## Status
 
 **Phase 3, Sprint 2.** All 63 training jobs and 57 synthetic evaluator tests passed. [Official test results](results/03_final_evaluation/README.md) are complete across three seeds. The test set is closed.
@@ -20,7 +32,7 @@ Start with the [team handoff](docs/PROJECT_HANDOFF.md) for results, assumptions 
 | How were the settings chosen? | [P25 validation pilot](results/01_p25_seed0_validation/README.md) and [frozen settings](configs/unlearning/README.md) |
 | What happened across three seeds? | [Experiment 02 validation](results/02_multi_seed_validation/README.md) |
 | How will we measure forgetting? | [Evaluation protocol](docs/FINAL_EVALUATION_PROTOCOL.md) and [Colab runbook](docs/FINAL_EVALUATION_RUNBOOK.md) |
-| How will we present it? | [Local Docker Compose, FastAPI and Next.js design](docs/DECISIONS.md). Implementation pending. |
+| How will we present it? | [Local Docker Compose, FastAPI and Next.js design](docs/DECISIONS.md). [Launch guide](demo/README.md). |
 
 ## Code map
 

@@ -2,7 +2,7 @@
 
 ## D-006 · Local interactive demo
 
-**Accepted for implementation.** The team selected Docker Compose, FastAPI and Next.js. This supersedes the earlier Gradio delivery plan. No application or container is shipped at this milestone.
+**Implemented for local presentation.** The team selected Docker Compose, FastAPI and Next.js. This supersedes the earlier Gradio delivery plan. See the [launch guide](../demo/README.md).
 
 The audience should be able to compare a model before and after an identity deletion request and inspect the broader evidence. The local design keeps private inputs on the presentation machine. It adds a frontend build and service integration work. A rehearsal on the actual CPU laptop is essential.
 
@@ -17,13 +17,13 @@ The audience should be able to compare a model before and after an identity dele
 
 1. Select a public target, seed and method. List only available combinations. Show revision, source run and method. Never expose a private filename or identity.
 2. **Live inference** compares a demo-safe sample on Original and a stored updated checkpoint. State that the predictions are live and the update was precomputed. Never use the reserved test or probe images as demo inputs.
-3. **Live SalUn** starts from an isolated copy of Original and uses the approved training data, fixed labels and 50% mask. Show progress and elapsed time. Benchmark before enabling it. Preserve an explicitly labeled **Precomputed** fallback for slow or unavailable execution.
+3. **SalUn updates are precomputed.** Training stays on Colab. The local machine runs paired inference only. A live update would require a full approved training pack and a representative timing benchmark. It is outside this release.
 4. **Results** reads approved exports. Keep validation and official test measurements separate. Display `Not run` or `Unavailable` with a reason. Never substitute synthetic measurements or hand-entered values.
-5. Rehearse startup without Internet after provisioning, stale or missing files, failure during a live update and fallback behavior. Verify original file hashes remain unchanged. Keep demo dependencies separate from the evaluation environment.
+5. Rehearse startup without Internet after provisioning, stale or missing files, failure during inference and fallback behavior. Verify original file hashes remain unchanged. Keep demo dependencies separate from the evaluation environment.
 
 ### Scope
 
-A public endpoint, remote image upload, database and second API server are outside the selected design. The planned demo must work independently of Colab. A Compose command and API contract will be documented once implemented and verified.
+A public endpoint, remote image upload, database and second API server are outside the selected design. The demo runs independently of Colab. See the [API contract](../demo/backend/README.md).
 
 ## D-007 · Separate training, evaluation and delivery
 
