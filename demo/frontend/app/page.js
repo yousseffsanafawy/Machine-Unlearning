@@ -2,6 +2,8 @@
 
 import {useState,useEffect} from "react";
 import {ScanFace, SlidersHorizontal, ChartNoAxesColumn, ChevronDown, ArrowUpRight, Fingerprint, Layers, Timer, Play, Info, Radar, Database, RotateCw, Crosshair} from "lucide-react";
+import outcomes from "./salun-outcomes.png";
+import matrix from "./salun-matrix.png";
 import Portrait from "./portrait";
 
 const labels={original:"Original",retrain:"Retrain",fine_tuning:"Fine-tuning",rl:"Random labeling",salun:"SalUn"};
@@ -148,6 +150,16 @@ function Results({data}) {
       })}
       <p>Mean ± sample standard deviation across seed averages. Targets within each seed share one Original model.</p>
     </section>
+    {data.partition==="test" && <>
+      <div className="between block"><h2>SalUn · Official test</h2><span className="tag">5 targets · 3 seeds</span></div>
+      <div className="grid">
+        {[[outcomes.src,"Target outcomes after thresholding","SalUn rejected 55.15% of target images on average and accepted 44.85% under another name."],
+          [matrix.src,"Retained identity confusion matrix","Rows show true identities and columns show top predictions before rejection. Darker cells represent larger shares of each row."]].map(([url,title,caption])=>
+          <a key={url} href={url} className="panel" target="_blank" rel="noopener noreferrer">
+            <img src={url} alt={title}/><div><strong>{title} <ArrowUpRight size={16}/></strong><p>{caption}</p></div>
+          </a>)}
+      </div>
+    </>}
     <div className="between block"><h2>Report figures</h2><span className="tag">Open for full resolution <ArrowUpRight size={15}/></span></div>
     <div className="grid">{data.graphs.map(g=><a key={g.url} href={g.url} className="panel" target="_blank" rel="noopener noreferrer">
       <img src={g.url} alt={g.name} loading="lazy"/><span>{g.name.replace(/^\d+_|\.png$/g,"").replaceAll("_"," ")} <ArrowUpRight size={16}/></span>
